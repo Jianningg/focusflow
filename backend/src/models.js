@@ -17,7 +17,7 @@ export const User = model("User", {
   active: { type: Boolean, default: true },
   failures: { type: Number, default: 0 },
   lockedUntil: Date,
-    failureWindowStart: Date,
+  failureWindowStart: Date,
 });
 export const Course = model("Course", {
   title: String,
@@ -36,10 +36,12 @@ export const Enrollment = model(
 );
 export const Video = model("Video", {
   course: String,
+  courses: [String],
   title: String,
   status: { type: String, default: "queued" },
   path: String,
   youtubeId: String,
+  transcriptSource: String,
   duration: Number,
   error: String,
   attempt: { type: Number, default: 0 },
@@ -61,11 +63,13 @@ export const Message = model(
     citations: [Schema.Types.Mixed],
     mode: String,
     requestId: String,
+    conversationId: String,
   },
   [[{ user: 1, requestId: 1 }, { unique: true }]],
 );
 export const Notification = model("Notification", {
   user: String,
+  course: String,
   title: String,
   read: { type: Boolean, default: false },
 });
@@ -79,6 +83,12 @@ export const Feedback = model("Feedback", {
 });
 export const Progress = model(
   "Progress",
-  { user: String, video: String, course: String, completed: Boolean },
+  {
+    user: String,
+    video: String,
+    course: String,
+    completed: Boolean,
+    position: { type: Number, default: 0 },
+  },
   [[{ user: 1, video: 1 }, { unique: true }]],
 );

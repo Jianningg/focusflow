@@ -82,17 +82,65 @@ export function authRoutes(router) {
         !(await bcrypt.compare(password, u.password))
       ) {
         if (u) {
-          const now=new Date();
-          const fresh={$or:[{$eq:[{$ifNull:["$failureWindowStart",null]},null]},{$lt:["$failureWindowStart",new Date(now.getTime()-900000)]}]};
-          await User.updateOne({_id:u._id},[
-            {$set:{failures:{$cond:[fresh,1,{$add:[{$ifNull:["$failures",0]},1]}]},failureWindowStart:{$cond:[fresh,now,"$failureWindowStart"]}}},
-            {$set:{lockedUntil:{$cond:[{$gte:["$failures",5]},new Date(now.getTime()+900000),"$lockedUntil"]}}}
-          ]);
+          const now = new Date();
+          const fresh = {
+            $or: [
+              { $eq: [{ $ifNull: ["$failureWindowStart", null] }, null] },
+              {
+                $lt: ["$failureWindowStart", new Date(now.getTime() - 900000)],
+              },
+            ],
+          };
+          const failedLogin = await User.findOneAndUpdate(
+            { _id: u._id },
+            [
+              {
+                $set: {
+                  failures: {
+                    $cond: [
+                      fresh,
+                      1,
+                      { $add: [{ $ifNull: ["$failures", 0] }, 1] },
+                    ],
+                  },
+                  failureWindowStart: {
+                    $cond: [fresh, now, "$failureWindowStart"],
+                  },
+                },
+              },
+              {
+                $set: {
+                  lockedUntil: {
+                    $cond: [
+                      { $gte: ["$failures", 5] },
+                      new Date(now.getTime() + 900000),
+                      "$lockedUntil",
+                    ],
+                  },
+                },
+              },
+            ],
+            { updatePipeline: true, returnDocument: "after" },
+          );
+          if (failedLogin.lockedUntil > new Date())
+            fail(429, "帳號已鎖定，請於 15 分鐘後重試");
+          fail(
+            401,
+            `帳號、密碼或身分不符，剩餘 ${Math.max(0, 5 - failedLogin.failures)} 次`,
+          );
         }
         fail(401, "帳號、密碼或身分不符");
       }
-      const authenticated=await User.findOneAndUpdate({_id:u._id,active:true,$or:[{lockedUntil:{$lte:new Date()}},{lockedUntil:null}]},{$set:{failures:0,failureWindowStart:null,lockedUntil:null}},{new:true});
-      if(!authenticated)fail(429,"帳號暫時鎖定，請稍後重試");
+      const authenticated = await User.findOneAndUpdate(
+        {
+          _id: u._id,
+          active: true,
+          $or: [{ lockedUntil: { $lte: new Date() } }, { lockedUntil: null }],
+        },
+        { $set: { failures: 0, failureWindowStart: null, lockedUntil: null } },
+        { returnDocument: "after" },
+      );
+      if (!authenticated) fail(429, "帳號暫時鎖定，請稍後重試");
       res.json({ token: token(u), user: publicUser(u) });
     }),
   );

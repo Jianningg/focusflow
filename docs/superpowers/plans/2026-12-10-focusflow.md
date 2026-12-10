@@ -42,3 +42,9 @@ backend/src/{app,models,auth,courses,learning,providers,server,seed}.js own HTTP
 - [ ] Record actual 30-second MP4 and verify duration/playback; save README, .env.example, setup and recording commands.
 - [ ] Fresh independent final review, reproduce and fix important findings with failing tests, rerun affected checks.
 - [ ] Save tested environment installation/start instructions, commit, report exact limitations without calling incomplete requirements complete.
+
+## Execution status (2026-12-10)
+
+Local core implementation is reviewable; Node48/48, Python3/3, build, three-role browser/mobile/session checks and real-server lost-response retry checks passed. The MP4 is exactly30seconds and checked at22s/28s. Tasks1–4 have working local deliverables; Task5 remains partial against the entire manual (see docs/acceptance.md); Task6 recording and reusable config are saved, while full independent final review, remote integration and public deployment remain uncompleted. Independent review was used for core changes; agent usage limits interrupted the later review, so final integration was self-checked with regression tests. Do not treat these checkboxes or test counts as full FR01–23 acceptance.
+
+Rulings: user chose local reproducibility with external services later; existing isolated checkout retained; Mongoose9 adopted for patched driver; self-authored media/manual transcript and labeled extractive retrieval used; source retained in an independent branch, without merging/pushing until integration is chosen. Costs/remaining requirements are explicitly listed in acceptance.md.

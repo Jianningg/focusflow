@@ -23,6 +23,9 @@ export async function api(path, body, method) {
   } catch {
     throw Error("服務尚未啟動，請確認資料庫與後端連線");
   }
-  if (!r.ok) throw Error(data.error || "服務暫時無法使用");
+  if (!r.ok)
+    throw Object.assign(Error(data.error || "服務暫時無法使用"), {
+      status: r.status,
+    });
   return data;
 }

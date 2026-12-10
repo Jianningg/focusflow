@@ -21,3 +21,11 @@ test("registration rejects invalid input before database writes", async () => {
   });
   assert.equal(r.status, 400);
 });
+test("application entry serves the built React client on normal and admin routes", async () => {
+  for (const route of ["/", "/admin"]) {
+    const response = await fetch(base + route);
+    assert.equal(response.status, 200);
+    assert.match(response.headers.get("content-type"), /text\/html/);
+    assert.match(await response.text(), /FocusFlow AI/);
+  }
+});
