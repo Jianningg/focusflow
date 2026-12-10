@@ -1,0 +1,11 @@
+{
+  "verifiedAt": "2026-12-10T12:34:56.247Z",
+  "imageId": "sha256:847808ef7cae16513d607919ddc3995344ff042b615ed77018de4c8910b4a113",
+  "scope": "local production image + isolated real MongoDB, not a live Render/Atlas deployment",
+  "checks": [
+    "production health, built frontend and admin entry; app runs as uid 1000 under 512 MiB limit",
+    "explicit admin bootstrap; no demo users; three roles; enrollment isolation; extractive answer with real citation; video upload disabled",
+    "after app recreation without bootstrap credentials: admin password, JWT sessions, chosen database name, course, enrollment, history and private avatar persist in MongoDB"
+  ],
+  "publicHttpsVerified": false
+}

@@ -1,0 +1,12 @@
+.git
+.local
+node_modules
+**/node_modules
+**/dist
+.env
+.env.*
+Doc
+artifacts
+backend/uploads
+**/__pycache__
+**/*.pyc
