@@ -1,0 +1,17 @@
+{
+  "name": "@focusflow/backend",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test --test-concurrency=1 test/*.test.js",
+    "start": "node src/server.js"
+  },
+  "dependencies": {
+    "express": "^4.21.2",
+    "mongoose": "^9.13.4",
+    "jsonwebtoken": "^9.0.2",
+    "bcryptjs": "^3.0.2",
+    "helmet": "^8.1.0",
+    "dotenv": "^16.6.1"
+  }
+}

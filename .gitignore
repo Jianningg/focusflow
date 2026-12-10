@@ -1,1 +1,7 @@
 .DS_Store
+node_modules/
+.env
+.local/
+dist/
+artifacts/*.webm
+.superpowers/
