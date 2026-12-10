@@ -1,1 +1,14 @@
 .DS_Store
+node_modules/
+.env
+.local/
+dist/
+artifacts/*.webm
+.superpowers/
+
+backend/uploads/
+
+artifacts/raw/
+**/__pycache__/
+
+artifacts/raw-v2/

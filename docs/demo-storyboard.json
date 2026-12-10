@@ -1,0 +1,9 @@
+[
+ {"id":"intro","duration":3,"chapter":"FOCUSFLOW AI","title":"有疑問，\n直接回到課程。","body":"提問、核對來源、接續理解。","narration":"有疑問，就回到課程找答案。"},
+ {"id":"ask","duration":6,"chapter":"01 / 提出問題","title":"把疑問，\n直接打出來。","body":"例如：什麼是資料正規化？","narration":"輸入問題，系統就會從這門課的教材中，找出相關段落。"},
+ {"id":"answer","duration":7,"chapter":"02 / 核對依據","title":"每段回答，\n都附上依據。","body":"原文、影片、時間點\n一起對照，方便核對。","narration":"回答附上課程原文、來源影片，還有清楚的時間標記。"},
+ {"id":"click","duration":2.75,"chapter":"03 / 點選引用","title":"點一下，\n回到來源。","body":"選擇十二秒的引用標記。","narration":"點一下這個時間。"},
+ {"id":"seek","duration":5.75,"chapter":"03 / 直達片段","title":"從 00:12，\n接著看懂。","body":"播放器已切到對應講解，\n直接接續相關內容。","narration":"播放器立刻跳到十二秒，回到老師正在講解的位置。"},
+ {"id":"teacher","duration":4,"chapter":"04 / 教師工作台","title":"教材狀態，\n一眼掌握。","body":"教材與處理狀態\n集中在同一個工作區。","narration":"老師也能管理教材，確認處理狀態。"},
+ {"id":"outro","duration":3,"chapter":"FOCUSFLOW AI","title":"提問。核對。理解。","body":"讓每個問題，都有理解的下一步。","narration":"讓每個問題，都有理解的下一步。"}
+]

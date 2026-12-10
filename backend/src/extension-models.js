@@ -1,0 +1,58 @@
+import mongoose from "mongoose";
+const { Schema } = mongoose;
+const make = (name, fields, indexes = []) => {
+  const schema = new Schema(fields, { timestamps: true });
+  for (const [key, options] of indexes) schema.index(key, options);
+  return mongoose.models[name] || mongoose.model(name, schema);
+};
+export const Avatar = make("Avatar", {
+  user: { type: String, unique: true },
+  mime: String,
+  data: Buffer,
+});
+export const FeedbackAttachment = make("FeedbackAttachment", {
+  feedback: String,
+  user: String,
+  name: String,
+  mime: String,
+  data: Buffer,
+});
+export const Script = make("Script", {
+  course: String,
+  author: String,
+  topic: String,
+  evidence: [Schema.Types.Mixed],
+  text: String,
+  status: {
+    type: String,
+    enum: ["draft", "approved", "revision_requested"],
+    default: "draft",
+  },
+  version: { type: Number, default: 1 },
+  note: String,
+});
+export const Short = make("Short", {
+  course: String,
+  script: String,
+  scriptVersion: Number,
+  title: String,
+  youtubeId: String,
+  status: {
+    type: String,
+    enum: ["submitted", "approved", "published", "rejected"],
+    default: "submitted",
+  },
+  version: { type: Number, default: 1 },
+  externalProductionConfirmed: Boolean,
+  rightsConfirmed: Boolean,
+  disclosureConfirmed: Boolean,
+  note: String,
+  publishedAt: Date,
+});
+export const LineBinding = make("LineBinding", {
+  user: { type: String, unique: true },
+  lineId: { type: String, unique: true, sparse: true },
+  codeHash: String,
+  codeExpires: Date,
+  course: String,
+});
