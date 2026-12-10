@@ -10,3 +10,5 @@ backend/uploads/
 
 artifacts/raw/
 **/__pycache__/
+
+artifacts/raw-v2/
