@@ -40,13 +40,13 @@
 
 ## 明確未驗收的依賴
 
-Gemini、LINE、YouTube、SMTP尚無可用服務設定；Faster-Whisper模型尚未安裝／下載／實測。Atlas Vector Search與Gemini embedding未實作。不得將這些項目標示成「只是輸入金鑰就全部完成」。程式碼與配音影片已經由 PR #1 合併到 GitHub main；目前仍沒有公開HTTPS網址、對外QR或正式帳號交接。
+Gemini、LINE、YouTube、SMTP尚無可用服務設定；Faster-Whisper模型尚未安裝／下載／實測。Atlas Vector Search與Gemini embedding未實作。不得將這些項目標示成「只是輸入金鑰就全部完成」。程式碼與配音影片已經由 PR #1 合併到 GitHub main；PR #2 加入免費部署設定。使用者已提供公開HTTPS網址並確認管理員登入，QR已產生及解碼驗證；代理端公開HTTP與線上完整角色驗收仍待完成，詳見 docs/live-site.md。
 
 ## 審查與修正
 
 使用Superpowers的規劃、TDD、系統除錯、平行代理與完成前驗證，並參考Matt Pocock TDD／review指引。獨立審查發現的鎖定競態、入口隔離、程序關閉、重複掛載、重設碼並行、刪除清理已補回歸並修正。代理後續遇到用量限制，最後整合改由主代理自查；不宣稱有完整獨立發布審查。
 
-實作者決定：採Mongoose9取代8以修補驅動漏洞；維持已同意的本機優先方案；使用自製教材及明確原文模式錄影；保留未接通功能清單。其後使用者已授權 PR #1 合併並要求公開部署；目前準備免費 Render＋Atlas 部署，尚未取得公開網址。與手冊的完整正式功能仍有上述差距，需後續開發及外部驗收。
+實作者決定：採Mongoose9取代8以修補驅動漏洞；維持已同意的本機優先方案；使用自製教材及明確原文模式錄影；保留未接通功能清單。其後使用者已授權 PR #1 合併並要求公開部署；其後已依使用者選擇完成免費 Render＋Atlas 部署設定，使用者確認部署成功及管理員登入，並提供 https://focusflow-uil8.onrender.com/；代理端公開HTTP檢查仍待出網設定套用。與手冊的完整正式功能仍有上述差距，需後續開發及外部驗收。
 
 ## 示範影片重做
 
@@ -56,4 +56,4 @@ Gemini、LINE、YouTube、SMTP尚無可用服務設定；Faster-Whisper模型尚
 
 使用者改以免費方案優先。新增非 root 的 production Docker 映像與 `render.yaml`（`plan: free`，無付費磁碟）；正式啟動建立明確指定的初始管理員、拒絕已知公開示範帳號，並固定資料庫名稱。免費環境禁止啟用依賴本機影片檔的 Whisper。
 
-`node scripts/deployment-smoke.mjs` 在 512 MiB 容器限制、隔離真實 MongoDB 下通過：正式健康檢查、前端／管理員入口、三角色登入與授權、人工逐字稿原文檢索與來源、停用影片上傳；丟棄並重建應用容器後，原管理員密碼、JWT session、課程、修課、對話及私有頭像保留。證據為 `artifacts/deployment-evidence.json`。這不代表 Atlas 備份、Render 實機或公開 HTTPS 已驗收；仍需平台帳號、免費資源建立及連線設定。操作步驟見 `docs/deployment.md`。
+`node scripts/deployment-smoke.mjs` 在 512 MiB 容器限制、隔離真實 MongoDB 下通過：正式健康檢查、前端／管理員入口、三角色登入與授權、人工逐字稿原文檢索與來源、停用影片上傳；丟棄並重建應用容器後，原管理員密碼、JWT session、課程、修課、對話及私有頭像保留。證據為 `artifacts/deployment-evidence.json`。這份本機證據不代表 Atlas 備份、Render 實機或公開 HTTPS 已驗收。其後使用者完成平台設定並確認部署及管理員登入；代理端與完整線上驗收範圍另記於 docs/live-site.md。操作步驟見 `docs/deployment.md`。
