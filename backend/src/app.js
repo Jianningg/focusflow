@@ -25,7 +25,7 @@ export function createApp() {
     res.status(mongoose.connection.readyState === 1 ? 200 : 503).json({
       database:
         mongoose.connection.readyState === 1 ? "connected" : "disconnected",
-      stage: "development",
+      stage: process.env.NODE_ENV === "production" ? "production" : "development",
       providers: serviceStatus(),
     }),
   );

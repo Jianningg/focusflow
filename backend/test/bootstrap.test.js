@@ -1,0 +1,10 @@
+import {test,before,after} from 'node:test';import assert from 'node:assert/strict';import mongoose from 'mongoose';import bcrypt from 'bcryptjs';import {MongoMemoryServer} from 'mongodb-memory-server';import {User} from '../src/models.js';import {initializeAdmin} from '../src/bootstrap.js';
+let db;before(async()=>{db=await MongoMemoryServer.create({binary:{version:'7.0.24',downloadDir:new URL('../../.local/mongodb',import.meta.url).pathname}});await mongoose.connect(db.getUri())});after(async()=>{await mongoose.disconnect();await db.stop()});
+test('blank production database requires explicit administrator credentials',async()=>{await assert.rejects(initializeAdmin({email:'',password:''}),/ADMIN_EMAIL/);assert.equal(await User.countDocuments(),0)});
+test('an existing student is never silently promoted to administrator',async()=>{await User.create({name:'Student',email:'student@prod.test',password:'existing',role:'student'});await assert.rejects(initializeAdmin({email:'student@prod.test',password:'LongRandomAdminPassword123!'}),/already exists/);assert.equal((await User.findOne({email:'student@prod.test'})).role,'student')});
+test('bootstrap hashes an explicit password and never overwrites an existing administrator',async()=>{assert.deepEqual(await initializeAdmin({email:'Owner@prod.test',password:'LongRandomAdminPassword123!',name:'管理員'}),{created:true});const original=await User.findOne({email:'owner@prod.test'});assert.equal(original.role,'admin');assert.equal(await bcrypt.compare('LongRandomAdminPassword123!',original.password),true);assert.deepEqual(await initializeAdmin({email:'owner@prod.test',password:'DifferentPassword123!'}),{created:false});assert.equal((await User.findById(original._id)).password,original.password);assert.deepEqual(await initializeAdmin({email:'',password:''}),{created:false})});
+
+test('production refuses a database containing the public local demo accounts',async()=>{
+ const demo=await User.create({name:'Local demo',email:'student@focusflow.local',password:'public-demo',role:'student'});
+ try{await assert.rejects(initializeAdmin({}),/demo accounts/)}finally{await User.deleteOne({_id:demo._id})}
+});
