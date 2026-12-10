@@ -5,3 +5,8 @@ node_modules/
 dist/
 artifacts/*.webm
 .superpowers/
+
+backend/uploads/
+
+artifacts/raw/
+**/__pycache__/
