@@ -1,0 +1,42 @@
+{
+  "checkedAt": "2026-12-10T07:46:22.400Z",
+  "findings": [
+    {
+      "role": "student",
+      "sessionRestore": true,
+      "pages": [
+        "我的課程",
+        "通知中心",
+        "個人資料",
+        "問題回報",
+        "精選短片"
+      ],
+      "mobileWidth": 390,
+      "pageErrors": []
+    },
+    {
+      "role": "teacher",
+      "sessionRestore": true,
+      "pages": [
+        "課程管理",
+        "新增課程",
+        "通知中心",
+        "問題回報",
+        "精選短片"
+      ],
+      "mobileWidth": 390,
+      "pageErrors": []
+    },
+    {
+      "role": "admin",
+      "sessionRestore": true,
+      "pages": [
+        "系統管理",
+        "問題回報",
+        "通知中心"
+      ],
+      "mobileWidth": 390,
+      "pageErrors": []
+    }
+  ]
+}
