@@ -4,12 +4,14 @@ React + Express + MongoDB 課程學習系統。功能依據為 `Doc/四技第115
 
 ## 先看成果
 
+- [公開網站](https://focusflow-uil8.onrender.com/)／[管理員入口](https://focusflow-uil8.onrender.com/admin)
+- [網站 QR code](artifacts/focusflow-qr.png)／[上線與課堂展示說明](docs/live-site.md)
 - [30 秒實際操作影片](artifacts/focusflow-demo-v2.mp4)：學生課程 → 原文提問 → 引用跳轉 → 教師總覽。
 - [課程問答畫面](artifacts/course-answer.png)
 - [逐項驗收與未完成項目](docs/acceptance.md)
 - [免費上線步驟：GitHub＋Render Free＋Atlas Free](docs/deployment.md)
 
-這是可在本機操作的核心實作；**尚未正式公開上線，外部 AI／LINE／YouTube／SMTP 與語音模型尚未做真實服務驗收**。影片使用自製教材與人工逐字稿，回答清楚標示「課程片段檢索，未使用生成式 AI」。不以原文檢索冒充 Gemini 或向量搜尋。
+核心實作可在本機重現，使用者已完成 Render 免費部署並確認管理員可登入。代理端的公開 HTTP 驗收仍待雲端出網設定套用；**外部 AI／LINE／YouTube／SMTP 與語音模型尚未做真實服務驗收**。影片使用自製教材與人工逐字稿，回答清楚標示「課程片段檢索，未使用生成式 AI」。不以原文檢索冒充 Gemini 或向量搜尋。詳見上線說明中的驗收範圍。
 
 ## 啟動（雲端 Linux）
 
