@@ -7,6 +7,7 @@ React + Express + MongoDB 課程學習系統。功能依據為 `Doc/四技第115
 - [30 秒實際操作影片](artifacts/focusflow-demo-v2.mp4)：學生課程 → 原文提問 → 引用跳轉 → 教師總覽。
 - [課程問答畫面](artifacts/course-answer.png)
 - [逐項驗收與未完成項目](docs/acceptance.md)
+- [免費上線步驟：GitHub＋Render Free＋Atlas Free](docs/deployment.md)
 
 這是可在本機操作的核心實作；**尚未正式公開上線，外部 AI／LINE／YouTube／SMTP 與語音模型尚未做真實服務驗收**。影片使用自製教材與人工逐字稿，回答清楚標示「課程片段檢索，未使用生成式 AI」。不以原文檢索冒充 Gemini 或向量搜尋。
 

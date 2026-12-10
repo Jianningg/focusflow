@@ -4,7 +4,7 @@
 
 ## 證據
 
-- Node HTTP／真實隔離 MongoDB／權限／狀態／配額測試：48 項通過，另有 Python 時間戳契約 3 項通過。
+- Node HTTP／真實隔離 MongoDB／權限／狀態／配額／正式管理員啟動測試：52 項通過，另有 Python 時間戳契約 3 項通過。
 - React production build 通過；Chromium 三角色登入、重新整理恢復、主要頁面與390px版面通過，無pageerror（`artifacts/e2e-evidence.json`）。
 - 自製45秒教材實際播放，提問回傳來源，點第二筆引用立即跳至12秒；新版30秒MP4含中文合成旁白、同步繁體字幕、重點放大與原創底樂；來源是重新實錄的乾淨對話。仍使用原文檢索與人工逐字稿，不代表生成式AI串接。
 - 開發程序停止並重新啟動，不重新seed，帳號、課程及問答仍存在；新程序以相同本機密鑰恢復資料庫。這不是Atlas備份／還原驗收。
@@ -40,14 +40,20 @@
 
 ## 明確未驗收的依賴
 
-Gemini、LINE、YouTube、SMTP尚無可用服務設定；Faster-Whisper模型尚未安裝／下載／實測。Atlas Vector Search與Gemini embedding未實作。不得將這些項目標示成「只是輸入金鑰就全部完成」。目前沒有公開HTTPS網址、對外QR、正式帳號交接或GitHub推送證據。
+Gemini、LINE、YouTube、SMTP尚無可用服務設定；Faster-Whisper模型尚未安裝／下載／實測。Atlas Vector Search與Gemini embedding未實作。不得將這些項目標示成「只是輸入金鑰就全部完成」。程式碼與配音影片已經由 PR #1 合併到 GitHub main；目前仍沒有公開HTTPS網址、對外QR或正式帳號交接。
 
 ## 審查與修正
 
 使用Superpowers的規劃、TDD、系統除錯、平行代理與完成前驗證，並參考Matt Pocock TDD／review指引。獨立審查發現的鎖定競態、入口隔離、程序關閉、重複掛載、重設碼並行、刪除清理已補回歸並修正。代理後續遇到用量限制，最後整合改由主代理自查；不宣稱有完整獨立發布審查。
 
-實作者決定：採Mongoose9取代8以修補驅動漏洞；維持已同意的本機優先方案；使用自製教材及明確原文模式錄影；保留未接通功能清單，不合併至main、不公開部署。代價是與手冊的完整正式功能仍有上述差距，需後續開發及外部驗收。
+實作者決定：採Mongoose9取代8以修補驅動漏洞；維持已同意的本機優先方案；使用自製教材及明確原文模式錄影；保留未接通功能清單。其後使用者已授權 PR #1 合併並要求公開部署；目前準備免費 Render＋Atlas 部署，尚未取得公開網址。與手冊的完整正式功能仍有上述差距，需後續開發及外部驗收。
 
 ## 示範影片重做
 
 使用者回饋初版缺乏展示品質，已重錄並重新剪輯為 `artifacts/focusflow-demo-v2.mp4`，原檔名亦更新為新版。登入／等待畫面不佔展示時間；配音逐段對齊「提問、依據、點時間、回片段、教師教材狀態」。中文聲音為Kokoro v1.1-zh合成，背景音樂為腳本自製。SRT與 `video-v2-evidence.json` 隨檔交付，未修改產品功能或宣稱外部AI已上線。
+
+## 免費部署準備
+
+使用者改以免費方案優先。新增非 root 的 production Docker 映像與 `render.yaml`（`plan: free`，無付費磁碟）；正式啟動建立明確指定的初始管理員、拒絕已知公開示範帳號，並固定資料庫名稱。免費環境禁止啟用依賴本機影片檔的 Whisper。
+
+`node scripts/deployment-smoke.mjs` 在 512 MiB 容器限制、隔離真實 MongoDB 下通過：正式健康檢查、前端／管理員入口、三角色登入與授權、人工逐字稿原文檢索與來源、停用影片上傳；丟棄並重建應用容器後，原管理員密碼、JWT session、課程、修課、對話及私有頭像保留。證據為 `artifacts/deployment-evidence.json`。這不代表 Atlas 備份、Render 實機或公開 HTTPS 已驗收；仍需平台帳號、免費資源建立及連線設定。操作步驟見 `docs/deployment.md`。

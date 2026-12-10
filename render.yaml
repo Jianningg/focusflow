@@ -1,0 +1,34 @@
+services:
+  - type: web
+    name: focusflow
+    runtime: docker
+    branch: main
+    dockerfilePath: ./Dockerfile
+    # No paid compute or persistent disk. See docs/deployment.md.
+    plan: free
+    region: singapore
+    healthCheckPath: /health
+    autoDeployTrigger: off
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: PORT
+        value: '10000'
+      - key: UPLOAD_DIR
+        value: /tmp/focusflow/uploads
+      - key: DEPLOYMENT_PROFILE
+        value: free
+      - key: WHISPER_ENABLED
+        value: '0'
+      - key: JWT_SECRET
+        generateValue: true
+      - key: MONGODB_URI
+        sync: false
+      - key: MONGODB_DB_NAME
+        value: focusflow
+      - key: ADMIN_EMAIL
+        sync: false
+      - key: ADMIN_PASSWORD
+        sync: false
+      - key: ADMIN_NAME
+        value: 系統管理員
