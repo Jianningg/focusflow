@@ -4,7 +4,7 @@ React + Express + MongoDB 課程學習系統。功能依據為 `Doc/四技第115
 
 ## 先看成果
 
-- [30 秒實際操作影片](artifacts/focusflow-demo.mp4)：學生課程 → 原文提問 → 引用跳轉 → 教師總覽。
+- [30 秒實際操作影片](artifacts/focusflow-demo-v2.mp4)：學生課程 → 原文提問 → 引用跳轉 → 教師總覽。
 - [課程問答畫面](artifacts/course-answer.png)
 - [逐項驗收與未完成項目](docs/acceptance.md)
 
@@ -68,6 +68,18 @@ node scripts/demo.mjs
 npm audit --omit=dev
 ```
 
-`npm test` 自動啟動隔離真實MongoDB。E2E／錄影指令需先啟動demo服務；錄影使用系統Chromium和FFmpeg（可設定CHROMIUM_PATH／FFMPEG_PATH），會使用一次示範學生每日提問額度。MP4由真實瀏覽器錄影轉出，固定30秒、無音訊，未偽造服務回應。檢查記錄在 `artifacts/*evidence.json`。
+`npm test` 自動啟動隔離真實MongoDB。E2E／錄影指令需先啟動demo服務；錄影使用系統Chromium和FFmpeg（可設定CHROMIUM_PATH／FFMPEG_PATH），會使用一次示範學生每日提問額度。MP4由真實瀏覽器錄影後製，固定30秒、1080p，含中文合成配音、繁體字幕與腳本原創底樂，未偽造服務回應。檢查記錄在 `artifacts/*evidence.json`。
 
 API主要入口 `/api/v1`，健康檢查 `/health` 會分辨「尚未設定」與「設定但未驗證」；設定存在不代表外部服務已可用。
+
+### 重錄含配音的展示影片
+
+先啟動本機服務，再準備只供影片後製使用的語音工具（不影響應用程式執行）：
+
+```sh
+python -m pip install --target .local/voice-tools --cache-dir /workspace/.pip-cache -r scripts/video-requirements.txt
+python scripts/prepare-demo-voice.py
+node scripts/demo.mjs
+```
+
+配音使用本機Kokoro v1.1-zh，模型經官方SHA256核對；無需語音API金鑰。分鏡與旁白在 `docs/demo-storyboard.json`，授權來源見 `docs/third-party/voice-notice.md`。重錄會建立獨立的示範學生並開啟乾淨對話，不消耗原示範學生的提問額度。產出新版MP4、SRT字幕與影片驗證記錄。
