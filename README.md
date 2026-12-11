@@ -76,5 +76,6 @@ npm run dev -- --seed
 | [開發指南](docs/development.md) | 本機資料、測試、UI 樣式與配音影片重錄 |
 | [正式站帳號管理](docs/provision-users.md) | 已建立帳號、私密交付與安全代建工具 |
 | [逐項驗收](docs/acceptance.md) | FR-01～FR-23 實作狀態、證據及未完成項目 |
+| [開發交接](docs/HANDOFF.md) | 最新完成事項、原版差距、接續順序與私密資料取得方式 |
 
 `docs/superpowers/` 保存設計、計畫與審查歷史；目前操作方式以上述指南為準。[Master UI](docs/third-party/master-ui-notice.md) 與 [配音模型](docs/third-party/voice-notice.md) 的授權來源另列。
