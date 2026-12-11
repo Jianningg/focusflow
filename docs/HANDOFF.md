@@ -1,0 +1,137 @@
+# FocusFlow 交接 — 2026-12-11（台北）
+
+## 接續起點
+
+使用者已要求將這份交接文件推送至儲存庫。交接前最近完成的工作是原版系統手冊符合度評估；沒有正在執行的功能開發、背景部署或待回覆問題。後續若延續原版實作目標，優先補齊影片與 AI 主線，再處理 LINE、短影音流程。教師學習盲點、自測等是先前提出的擴充建議，尚未實作。
+
+**正式教師／學生帳號已建立，3 門示範課程也已建立、發布並指派。不要再把它們當作待辦，不要重建、重設密碼或重設配額。**
+
+使用者是零基礎，偏好繁體中文與具體操作說明。先前已授權實作、合併、免費部署及建立展示帳號／課程；已核准 Master UI 預設灰白風格。不要重複詢問已回答的選項。新的外部服務憑證只透過私密設定提供，費用以免費為主。
+
+## 網站與 Git 狀態
+
+- 一般入口：<https://focusflow-uil8.onrender.com/>
+- 管理員入口：<https://focusflow-uil8.onrender.com/admin>
+- 健康檢查：<https://focusflow-uil8.onrender.com/health>
+- GitHub：<https://github.com/Jianningg/focusflow>，已確認為私人儲存庫，未授權改為公開。
+- 雲端工作目錄：`/workspace/focusflow`；主要分支 `main`。
+- 本交接的功能／教材基準：`c834ddaf15d28b67b92c988696213eedbe04c8eb`，PR #7 已合併；之後發布本文件屬純文件變更。實際 HEAD 以 `git log -1` 為準。
+- 正式站 JS／CSS 已確認與灰白版 `58302ad` 建置相符。後續 PR #5～#7 只改文件／教材原稿／證據，課程資料直接經 API 建立，不需要因這些提交再部署應用。
+- Render `autoDeployTrigger: off`。未來有應用程式變更時需 **Manual Deploy → Deploy latest commit**；不能將合併 GitHub 說成網站已更新。
+- 本文件依使用者要求納入 Git；只記錄私密檔案的位置，不包含密碼或 Token。先前本機版本保存在忽略的 `.local/handoffs/`，舊備份可能含過時資訊，以本檔及實際狀態為準。
+
+已合併內容：PR #1 核心系統與配音影片、#2 免費 Render／Atlas 部署、#3 公開網址與 QR、#4 Master UI 灰白與首次使用流程、#5 正式建帳證據、#6 文件重整、#7 原創示範課程與線上驗收證據。
+
+## 正式帳號與私密資料
+
+| 身分 | Email | 狀態 |
+|---|---|---|
+| 管理員 | `focusflow.admin@example.com` | 使用者建立，可登入；密碼不記錄於文件 |
+| 教師 | `teacher.demo@example.com` | 已建立，實際登入及角色存取驗證通過 |
+| 學生 | `student.demo@example.com` | 已建立，實際登入、課程與原文問答驗證通過 |
+
+`example.com` 是展示地址，不能收信。教師、學生的隨機密碼已透過私密 CSV 交付，不是 README 的本機公開密碼。
+
+下列 `.local/` 檔案屬於原工作環境，**不隨 Git clone 取得**。新的工作環境若沒有這些檔案，請由專案持有人安全交付或設定授權；不要因缺少本機紀錄就重建既有正式帳號。
+
+- 私密 CSV：`.local/private/provisioned-users/focusflow-accounts.csv`，0600。
+- 私密恢復紀錄：`.local/private/provisioned-users/accounts.json`，0600；保留以供安全重跑，包含兩個展示角色密碼。不要印出內容、提交或放進公開證據。
+- `scripts/provision-users.mjs` 透過既有管理員 API 建帳，先檢查兩個 Email；有衝突則停止，不升權、不覆寫。正常重跑會驗證已存在的帳號，不重設密碼。這次任務已完成，無須重跑。
+- 不保存管理員密碼或登入 Token；程式使用環境的安全綁定。
+
+正式啟動會拒絕 `student@focusflow.local`、`teacher@focusflow.local`、`admin@focusflow.local` 三個公開本機示範 Email。不要把本機 seed 帳號搬進 Atlas，也不要為方便移除保護。
+
+## 已發布的正式示範課程
+
+均屬展示教師，展示學生已有效修課；每門 2 份教材、12 個段落，共 6 份教材、36 個段落。
+
+| 課程 | ID | 範例問題 |
+|---|---|---|
+| 示範｜資料庫設計入門 | `6b1bab36204b625f095588aa` | 主鍵是什麼？ |
+| 示範｜網頁與 API 入門 | `6b1bab3b204b625f095588b9` | 401 和 403 有什麼差別？ |
+| 示範｜數位安全與 AI 素養 | `6b1bab40204b625f095588c8` | 什麼是原文檢索？ |
+
+**這些是原創文字講義，未附影片。** 每份 120 秒、每段 20 秒是預估講解分段，用於現有人工教材 API 格式，不是真實影片逐字稿。沒有 YouTube ID，也沒有上傳影片；API 的教材狀態 completed 只表示文字已可檢索，不能據此聲稱 Whisper、影片播放或跳轉已驗收。
+
+- 原稿及 9 個範例問題：`docs/demo/courses.json`。
+- 使用說明：`docs/demo-courses.md`。
+- 線上證據：`artifacts/live-demo-courses-evidence.json`，其 `bundleSha256` 是原稿檔案的 SHA256。
+- 建立紀錄：`.local/private/demo-courses/state.json`，0600。
+- 本次操作腳本：`.local/create-demo-courses.mjs`，忽略的本機工具，未提交。它先檢查所有課程衝突，使用私密展示角色帳密建立草稿、教材、修課，再發布；不是自動啟動的一部分，無須重跑。重新執行會改寫證據中的本次新增數量，應先保留原驗收紀錄。
+
+已用學生實際讀取三門課與全部原文，逐字比對成功。另以學生提問「主鍵是什麼？」驗證原文回答、真實引用與歷史保存，使用 1 次提問，當次剩 4 次。每日上限預設 5 次；後續以畫面／API 真實回應為準，不重設配額。9 個範例問題另以相同檢索函式確認有對應原文，並非 9 次線上提問。
+
+目前課程 UI 以影片區、教材清單與問答為主，沒有獨立的完整文字講義閱讀器。未附媒體時播放器可能顯示無法播放，問答仍可正常使用；完整講義原稿在 JSON。不要聲稱影片效果已展示。
+
+## 驗收界線
+
+已記錄的本機結果：
+
+- Node 56/56；Python 時間戳契約 3/3。
+- 前端 production build；最近 production npm audit 0 已知漏洞。
+- 三角色／重新整理／390px 舊 E2E；3 項 onboarding；2 項載入失敗與重試回歸。
+- 非 root、512 MiB 正式模式容器與隔離真實 MongoDB：健康、三角色、修課隔離、原文引用、停用影片上傳，以及重建應用後資料持久性。
+- Master UI 2.4.0 契約 0 errors／40 legacy warnings，尚非全站 strict 遷移。
+
+已記錄的線上結果：
+
+- `artifacts/public-site-evidence.json`：7 項公開 HTTPS、production／資料庫就緒、前端資源及未登入 API 回傳 401。
+- `artifacts/live-account-evidence.json`：真實管理員建帳、教師學生登入、身分／課程入口與管理員名單拒絕。
+- `artifacts/live-demo-courses-evidence.json`：這組文字課程的教師建課／教材／名單／發布，以及學生原文讀取、一次真實問答與歷史。
+
+尚未驗收：正式站影片播放與時間跳轉、真實 Whisper、外部 Gemini／LINE／YouTube／SMTP 工作流、完整短影音流程、正式重部署後資料保留、Atlas 備份還原、壓力與長期穩定性。不要用本機模擬 transport 或容器證據代替正式服務驗收。
+
+最後一次原版符合度檢查中，正式 `/health` 回傳 200、production、database connected；Gemini、YouTube API、YouTube OAuth、LINE、SMTP 均為 unconfigured。這是當時觀察，後續設定變更後要重新驗證。
+
+## 原版文件與最近評估
+
+唯一功能依據：`Doc/四技第115413組-FocusFlow AI-系統手冊.pdf`，362 頁，其餘 PDF 只參考。功能表為印刷頁 41～45（PDF 實體頁 53～57），含 FR-01～FR-23、NFR-01～NFR-12。
+
+已向使用者說明：整體保守約 **6/10**；程式功能對應約 7 成，正式站可展示的原版流程約 4～5 成。這是工程估算，沒有教授的正式配分，也不是逐項正式通過率。較完整的是登入、課程、權限、修課與原文引用；主要差距如下：
+
+1. 真實影片 → Whisper 逐字稿 → segment／embedding → 語意檢索 → Gemini 回答 → 回到影片時間點的主線未完整打通。
+2. 目前 `backend/src/policy.js` 的 retrieve 是文字匹配，不是 Gemini embeddings／Atlas Vector Search。Gemini 生成 adapter 已寫但未設定；僅填金鑰不會補出向量搜尋。
+3. FAQ 有同問題快取與來源 revision，尚無原版要求的高度相似語意快取。
+4. LINE 有綁定碼、簽章、切課與提問基礎，官方帳號與完整端到端介面／驗收未完成。
+5. 短影音有凍結證據、生成及審核的一部分；從學生問題彙整候選主題、自動選題、完整版本歷史、成品檔案上傳 YouTube、退回改私人與通知仍有缺口。`providers.js` 的上傳／隱私 adapters 不等於產品路由已接通。
+6. 正式 YouTube 觀看進度尚未同步；80% 完成目前是本機影片流程。SMTP 真實寄信、完整管理欄位／近期事件等也待補。
+
+原版將學習歷程分析與個人化推薦列為未來擴充，而非該階段 MVP。先前提出的教師學習盲點與自測尚未實作；若目標是原版符合度，優先補既有主線。30 秒配音操作影片是交付素材，不算 FR-21／FR-22 的產品短影音流程已完成。
+
+原版 PDF 已用 pdftotext 抽取至 `/tmp/focusflow-original-manual.txt`；若暫存消失，可重新抽取。符合度評估本身沒有修改 repo 或建立正式評分報告。
+
+## 免費部署與 Cloud 連線
+
+Render Free、新加坡、無持久磁碟；Atlas 免費資料庫。`DEPLOYMENT_PROFILE=free`、`WHISPER_ENABLED=0`，免費模式不啟用本機影片上傳與處理。人工逐字稿與 YouTube ID 可使用；新增物件儲存或模型服務需按實際條件規劃，不能默認會免費或已可用。
+
+Atlas 應用帳號 `focusflow_app` 僅 `readWrite` 於 `focusflow`。使用者已加入 Render 當時提供的來源 `74.220.52.0/24`、`74.220.60.0/24`；未來以 Render 實際 outbound 清單為準。保留網站的 JWT_SECRET、MONGODB_URI、資料庫名稱。Render 初始管理員密碼曾修正後部署成功；已有管理員時改初始 ADMIN_PASSWORD 不會改其原密碼。是否已在 Render 移除初始 ADMIN_PASSWORD 未確認。
+
+原工作環境曾確認自訂允許網域有 `fastdl.mongodb.org` 及 `focusflow-uil8.onrender.com`，`FOCUSFLOW_ADMIN_EMAIL` 與限定網站網域的 `FOCUSFLOW_ADMIN_PASSWORD` 綁定均 ready，未輸出密碼值。個人綁定不隨 Git 複製；具體 Cloud instance ID 不記錄於 repo。使用者曾被告知建帳完成後可移除該綁定；下次先查當前環境狀態與變數存在性，不假設仍可用、不要求重填已就緒設定。
+
+Cloud 啟動時設定服務偶爾已顯示 running，但 exec 暫時回報 unavailable，待環境連接更新後可恢復。遵循當下 wait／runtime 指引；不要因短暫不同步就要求重建或重填秘密。正常網路請求保留代理與 TLS 校驗，Node 用 `NODE_USE_ENV_PROXY=1`；網站 Free 可能需喚醒，請求 timeout 使用 60 秒。先前的 CONNECT 403 是出網政策，現已放行，不代表網站或 Atlas 故障。
+
+## 本機接續與文件入口
+
+```sh
+cd /workspace/focusflow
+npm run dev
+```
+
+腳本啟動 MongoDB、API 4000、Vite 5173。`.local/mongo-data/`、`.local/jwt.key` 與 MongoDB 快取需保留。開發資料庫預設 `test`，seed 與 API 使用同一 devDatabaseName；正式資料庫為 `focusflow`。切換名稱會讀到另一份資料。首次準備展示才用 `npm run dev -- --seed`，正式站不 seed。程序不隨快照保存，接續前檢查實際 listener，不假設服務仍在跑。
+
+必要時使用既有測試；純文件或內容交接無須為形式重跑所有測試或重錄影片：
+
+```sh
+npm test
+python -m unittest discover -s STT_Whisper/tests
+npm run build
+NODE_USE_ENV_PROXY=1 node scripts/verify-site.mjs
+```
+
+重要文件：README、`docs/user-guide.md`、`development.md`、`deployment.md`、`live-site.md`、`provision-users.md`、`demo-courses.md`、`acceptance.md`。`docs/superpowers/` 保存設計與審查歷史，舊計畫不是目前正式狀態。
+
+重要程式：`Admin.jsx` 是目前管理頁，已從 AccountPanels 分離；CourseManager.jsx 管教材／名單，CourseLearning.jsx 管播放器／問答，ui.css 匯入 Master UI standalone 一次、style.css 在 legacy layer。後端的 courses.js、learning.js、extensions.js、providers.js、ai-provider.js 對應課程、問答、整合與外部服務。
+
+重要素材：`artifacts/focusflow-demo-v2.mp4` 與 canonical `focusflow-demo.mp4` 均為新版灰白介面，30 秒 1080p、Kokoro 中文合成配音與繁體字幕；`focusflow-qr.png`／`.svg` 指向一般首頁。影片為本機原文檢索實錄。
+
+使用者要求適當使用 skill。已使用 Cloud Runtime／Onboarding、Superpowers 的規劃／TDD／除錯／驗證／收尾、Matt Pocock 的 TDD／review／Writing for Agents，以及官方 Master UI 指引。依當下可用工具與任務挑選，不為形式重跑。GitHub 外掛最近沒有可呼叫工具，既有 gh／HTTPS Git 可讀寫私人 repo；勿要求額外貼 PAT。既有代理有些曾遇用量限制；遵循當下委派限制，不自行重啟或新增平行代理。
