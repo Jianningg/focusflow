@@ -13,10 +13,11 @@
 | [健康檢查](https://focusflow-uil8.onrender.com/health) | 查看資料庫與外部服務狀態 |
 | [網站 QR code](artifacts/focusflow-qr.png) | 課堂掃碼開啟一般入口 |
 | [30 秒中文配音影片](artifacts/focusflow-demo-v2.mp4) | 本機實錄：提問、原文依據、時間跳轉與教師教材管理 |
+| [正式站示範課程](docs/demo-courses.md) | 3 門已發布課程、6 份原創文字教材、範例問題 |
 
 ![灰白管理介面](artifacts/master-ui-admin.png)
 
-截至 **2026-12-11**，灰白新版已部署至 Render Free，資料存於 Atlas。公開 HTTPS 檢查與正式教師／學生帳號登入、角色存取已通過；完整線上課程學習流程、壓力測試及外部服務仍未驗收。證據與展示準備見 [上線說明](docs/live-site.md)。
+截至 **2026-12-11**，灰白新版已部署至 Render Free，資料存於 Atlas。公開 HTTPS、角色存取，以及這組文字示範課程的建課、發布、修課、原文提問與歷史已通過線上 API 驗證；影片播放／跳轉、其他完整流程、壓力測試及外部服務仍未驗收。證據與展示準備見 [上線說明](docs/live-site.md)。
 
 ### 正式展示帳號
 
@@ -25,7 +26,7 @@
 | 教師 | `teacher.demo@example.com` | 由專案持有人私下提供 |
 | 學生 | `student.demo@example.com` | 由專案持有人私下提供 |
 
-這兩個帳號已在正式站建立，與本機測試帳號不同。`example.com` 是展示用地址，無法收信。密碼及登入 Token 不收錄於儲存庫；更多帳號由管理員建立，步驟見 [操作指南](docs/user-guide.md)。帳號不會因建立完成而自動加入課程，教師還需指派修課名單。
+這兩個帳號已在正式站建立，與本機測試帳號不同。`example.com` 是展示用地址，無法收信。密碼及登入 Token 不收錄於儲存庫；更多帳號由管理員建立，步驟見 [操作指南](docs/user-guide.md)。展示學生已加入這 3 門示範課程；其他新帳號仍需教師指派修課名單。
 
 ## 目前可以做什麼
 
