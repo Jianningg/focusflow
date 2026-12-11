@@ -1,14 +1,23 @@
-# FocusFlow 驗收紀錄 — 2026-12-10
+# FocusFlow 驗收與實作狀態 — 2026-12-11
 
-本版本為「本機可重現、外部服務後續設定」方案。網域設定已生效，MongoDB 7.0.24 官方下載與校驗完成。下列結果不代表 23 項需求已全數正式驗收。
+目前採「本機可重現、外部服務後續設定」方案，灰白新版已上線 Render Free＋Atlas。以下將線上操作與本機證據分開；手冊的 23 項需求仍有差距，不代表已全數正式驗收。操作方式見 [使用指南](user-guide.md)，部署方式見 [部署指南](deployment.md)。
 
-## 證據
+## 最近已記錄的證據
 
-- Node HTTP／真實隔離 MongoDB／權限／狀態／配額／正式管理員啟動測試：52 項通過，另有 Python 時間戳契約 3 項通過。
-- React production build 通過；Chromium 三角色登入、重新整理恢復、主要頁面與390px版面通過，無pageerror（`artifacts/e2e-evidence.json`）。
-- 自製45秒教材實際播放，提問回傳來源，點第二筆引用立即跳至12秒；新版30秒MP4含中文合成旁白、同步繁體字幕、重點放大與原創底樂；來源是重新實錄的乾淨對話。仍使用原文檢索與人工逐字稿，不代表生成式AI串接。
-- 開發程序停止並重新啟動，不重新seed，帳號、課程及問答仍存在；新程序以相同本機密鑰恢復資料庫。這不是Atlas備份／還原驗收。
-- npm audit 生產依賴無已知漏洞；完整公開部署／壓力／長時間穩定性未驗收。
+| 範圍 | 結果與證據 |
+|---|---|
+| 正式站公開 HTTPS | 7 項通過：健康檢查、首頁、管理員入口、前端資源及未登入 API 拒絕；`artifacts/public-site-evidence.json` |
+| 正式站帳號與角色 | 管理員實際建立教師、學生展示帳號；兩者登入、身分、課程入口及管理員名單拒絕通過；`artifacts/live-account-evidence.json` |
+| 灰白新版部署 | 正式站 JS／CSS 資源名稱與已驗證的 `58302ad` 建置相符；後續文件提交不需要重新部署應用 |
+| Node 整合測試 | 56 項通過；使用真正隔離 MongoDB，含權限、配額、重啟恢復、管理員初始化及安全代建工具 |
+| Python 契約 | 3 項通過，檢查時間戳與空白轉錄拒絕；不是實際語音辨識驗收 |
+| 本機瀏覽器 | 三角色／重新整理／390px、3 項 onboarding、2 項 loading/error/retry 通過；`artifacts/e2e-evidence.json`、`onboarding-evidence.json`、`onboarding-states-evidence.json` |
+| 正式模式容器 | 非 root、512 MiB、隔離真實 MongoDB；健康、三角色、修課隔離、引用、停用上傳及重建後持久性通過；`artifacts/deployment-evidence.json` |
+| 建置與依賴 | React production build 通過；最近一次 production npm audit 為 0 已知漏洞 |
+| UI 契約 | Master UI 2.4.0，0 errors／40 legacy warnings，尚非全站 strict 遷移 |
+| 影片與 QR | 30.000 秒、1920×1080、AAC 中文合成旁白與繁體字幕；QR PNG 已獨立解碼為正式首頁；`artifacts/video-v2-evidence.json`、`qr-evidence.json` |
+
+完整線上建課、修課、提問／引用流程，以及重新部署後資料保留、Atlas 備份還原、壓力測試與長時間穩定性仍未驗收。本機容器重建與本機 E2E 的結果不取代這些線上檢查。
 
 ## 需求追溯
 
@@ -38,32 +47,27 @@
 | FR-22 成品 | 教師提供既有YouTube連結、權利／AI揭露確認、版本與狀態審核；直接上傳成品與退回自動改私人未接通。OAuth upload/privacy adapters已寫但未接入產品路由及正式驗收。 |
 | FR-23 回報 | 分類、嚴重程度、最多3張各10MiB檔頭驗證私有截圖、管理員處理狀態／備註，本機整合通過。 |
 
-## 明確未驗收的依賴
+## 免費正式站與本機的差別
 
-Gemini、LINE、YouTube、SMTP尚無可用服務設定；Faster-Whisper模型尚未安裝／下載／實測。Atlas Vector Search與Gemini embedding未實作。不得將這些項目標示成「只是輸入金鑰就全部完成」。程式碼與配音影片已經由 PR #1 合併到 GitHub main；PR #2 加入免費部署設定。使用者已提供公開HTTPS網址並確認管理員登入，QR已產生及解碼驗證；代理端公開HTTP與線上完整角色驗收仍待完成，詳見 docs/live-site.md。
+本機可播放自製 45 秒影片並示範時間跳轉與 80% 完成紀錄。免費正式站使用 `DEPLOYMENT_PROFILE=free`、`WHISPER_ENABLED=0`，停用依賴暫存磁碟的影片上傳與處理；教師改用有權展示的 YouTube 影片 ID 及人工逐字稿。YouTube 觀看進度尚未同步。這些差別不是把本機資料庫上傳到 Atlas 就能解決。
 
-## 審查與修正
+正式展示教師及學生已建立，密碼私下交付，不在 GitHub。帳號與課程不會自動關聯，仍需教師指派及發布。詳見 [帳號管理](provision-users.md) 及 [上線說明](live-site.md)。
 
-使用Superpowers的規劃、TDD、系統除錯、平行代理與完成前驗證，並參考Matt Pocock TDD／review指引。獨立審查發現的鎖定競態、入口隔離、程序關閉、重複掛載、重設碼並行、刪除清理已補回歸並修正。代理後續遇到用量限制，最後整合改由主代理自查；不宣稱有完整獨立發布審查。
+## 未完成或待真實服務驗收
 
-實作者決定：採Mongoose9取代8以修補驅動漏洞；維持已同意的本機優先方案；使用自製教材及明確原文模式錄影；保留未接通功能清單。其後使用者已授權 PR #1 合併並要求公開部署；其後已依使用者選擇完成免費 Render＋Atlas 部署設定，使用者確認部署成功及管理員登入，並提供 https://focusflow-uil8.onrender.com/；代理端其後已通過公開 HTTPS 與兩種展示角色登入檢查，實際範圍另記於 docs/live-site.md。與手冊的完整正式功能仍有上述差距，需後續開發及外部驗收。
+| 項目 | 目前差距 |
+|---|---|
+| Gemini | 有生成 adapter 與失敗退款測試，但正式站未設定；Gemini embeddings／Atlas Vector Search 未實作，檢索使用文字匹配 |
+| LINE | 已有一次性綁定碼、Webhook 驗簽、切課與共用配額；官方帳號端到端實測及 QR 介面未完成 |
+| SMTP | 有重設碼、節流、一次性重設與寄信 adapter；正式站尚未設定，無真實寄信驗收 |
+| YouTube | 既有影片連結流程與 API adapters 已寫；OAuth 自動上傳、退回改私人等產品工作流尚未完整接通，外部播放／發布待驗收 |
+| Whisper | Faster-Whisper＋FFmpeg 程式與時間戳測試已寫，真實語音模型處理仍未驗收；免費站不啟用 |
+| 其他手冊差距 | 語意 FAQ、自動選題彙整、完整版本歷史、完整事件稽核及部分通知／管理 UI 等，依上方 FR 表逐項追蹤 |
 
-## 示範影片重做
+設定金鑰不等於工作流已完成。UI 與 `/health` 分辨未設定及尚未驗證狀態；原文檢索清楚標示沒有使用生成式 AI，不以檢索結果冒充外部生成服務。
 
-使用者回饋初版缺乏展示品質，已重錄並重新剪輯為 `artifacts/focusflow-demo-v2.mp4`，原檔名亦更新為新版。登入／等待畫面不佔展示時間；配音逐段對齊「提問、依據、點時間、回片段、教師教材狀態」。中文聲音為Kokoro v1.1-zh合成，背景音樂為腳本自製。SRT與 `video-v2-evidence.json` 隨檔交付，未修改產品功能或宣稱外部AI已上線。
+## 審查與展示說明
 
-## 免費部署準備
+核心整合曾修正鎖定競態、入口隔離、程序關閉、重複掛載、重設碼並行與刪除清理。灰白改版的獨立審查另發現課程載入失敗被誤當空清單、名單失敗持續等待；兩者以先失敗再通過的瀏覽器案例修正，現在可明確重試。決策及保留樣式警告見 [UI 審查紀錄](superpowers/reviews/2026-12-11-master-ui.md)。
 
-使用者改以免費方案優先。新增非 root 的 production Docker 映像與 `render.yaml`（`plan: free`，無付費磁碟）；正式啟動建立明確指定的初始管理員、拒絕已知公開示範帳號，並固定資料庫名稱。免費環境禁止啟用依賴本機影片檔的 Whisper。
-
-`node scripts/deployment-smoke.mjs` 在 512 MiB 容器限制、隔離真實 MongoDB 下通過：正式健康檢查、前端／管理員入口、三角色登入與授權、人工逐字稿原文檢索與來源、停用影片上傳；丟棄並重建應用容器後，原管理員密碼、JWT session、課程、修課、對話及私有頭像保留。證據為 `artifacts/deployment-evidence.json`。這份本機證據不代表 Atlas 備份、Render 實機或公開 HTTPS 已驗收。其後使用者完成平台設定並確認部署及管理員登入；代理端與完整線上驗收範圍另記於 docs/live-site.md。操作步驟見 `docs/deployment.md`。
-
-## 2026-12-11 灰白 UI 與帳號流程
-
-使用者選擇 Master UI 預設灰白風格並核准設計。採固定 `@master/ui@2.4.0` 的 standalone CSS 與原生控制項；管理員使用者名單／表單優先、支援搜尋與角色篩選，服務及公告使用原生展開區塊。教師與學生的空白課程依角色提供下一步提示，手機版可正常操作。設計及實作計畫在 `docs/superpowers/`。
-
-本機 Node 測試增至 56 項（含安全代建工具），Python 3 項，既有三角色 E2E、3 項新增 onboarding 場景與 2 項載入／失敗／重試回歸通過；正式站已於設定套用後建立教師、學生展示帳號並驗證登入與角色存取，證據另存 `artifacts/live-account-evidence.json`；本機測試仍不等於完整線上學習驗收。Master UI 契約檢查為 0 errors；仍有40 項既有相容樣式的 material-override／hand-made-material 警告。這些舊規則被置於較低層的 legacy layer，尚未宣稱所有舊頁都完成嚴格的 Master UI 元件遷移。
-
-新版影片重新實錄灰白介面的原文提問、引用跳轉及教師教材狀態，保留中文合成配音與繁體字幕。實檔驗證為 30.000 秒、1920×1080、立體聲，音量非靜音且未削波；`artifacts/master-ui-video-contact.png` 提供分鏡檢視。影片是本機實錄；使用者其後已完成 Render 手動部署，代理也確認線上 JS／CSS 與新版建置相符。
-
-獨立審查指出課程載入失敗仍顯示空白課程、名單讀取失敗持續顯示等待的問題；已透過兩項先失敗再通過的瀏覽器案例修正，並提供實際重試。決策及保留項目詳見 `docs/superpowers/reviews/2026-12-11-master-ui.md`。
+[30 秒影片](../artifacts/focusflow-demo-v2.mp4) 使用自製教材與人工逐字稿，實錄灰白介面的提問、依據、時間跳轉及教師教材狀態；Kokoro 合成中文配音、同步繁體字幕與腳本自製底樂。影片是本機展示，與產品的 Whisper、外部生成式 AI 或完整正式站驗收無關。
