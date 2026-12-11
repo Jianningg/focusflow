@@ -29,3 +29,10 @@ test("application entry serves the built React client on normal and admin routes
     assert.match(await response.text(), /FocusFlow AI/);
   }
 });
+test("pages send a referrer origin so YouTube embeds play (no error 153)", async () => {
+  const r = await fetch(base + "/health");
+  assert.equal(
+    r.headers.get("referrer-policy"),
+    "strict-origin-when-cross-origin",
+  );
+});

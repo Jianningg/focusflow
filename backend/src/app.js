@@ -18,7 +18,11 @@ export function createApp() {
     lineWebhook,
   );
   app.use(
-    helmet({ contentSecurityPolicy: false }),
+    helmet({
+      contentSecurityPolicy: false,
+      // YouTube embeds refuse to play (error 153) without a Referer header.
+      referrerPolicy: { policy: "strict-origin-when-cross-origin" },
+    }),
     express.json({ limit: "1mb" }),
   );
   app.get("/health", (req, res) =>
