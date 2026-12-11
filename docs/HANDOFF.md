@@ -13,7 +13,7 @@ PR #9（影片＋AI 主線：embedding 語意檢索、S 編號引用、FAQ 相�
 - `batchEmbedContents` 在 `gemini-embedding-001` 與 `gemini-embedding-2` 都可用，768 維正常。
 - YouTube 線上轉錄可行：`m1b_UbUKcng` 約 75 秒產出 18 段、約 2000 字繁中逐字稿，全部向量化。模型回報的 duration 不可靠，程式取 max(duration, 最後一段 end)。時間戳為估計值，少數段落有缺漏。
 - 拒答正確（「怎麼煮牛肉麵？」→ 資料不足、無引用）。
-- **未解決**：回答生成要 18～36 秒，`ai-provider.js` 逾時 30 秒，正常問題會 503。下一步先把逾時拉長到約 90 秒，並測 `thinkingConfig`（如 thinkingLevel low／thinkingBudget 0）能否降低延遲；回應 JSON 格式與 used 引用已驗證正確。
+- **已修正（PR：Gemini 回答逾時）**：回答生成要 18～36 秒，原本 `ai-provider.js` 逾時 30 秒。現在逾時預設 90 秒，可用 `GEMINI_TIMEOUT_MS` 調整；逾時不再重試（避免使用者等 180 秒），回「Gemini 回答逾時，未扣除提問次數」；網路錯誤與 429／503 仍重試一次。新增選用的 `GEMINI_THINKING_LEVEL`（例如 `low`），有設才送 `thinkingConfig.thinkingLevel`。**thinkingLevel 能否降低延遲尚未實測**：該 session 的雲端環境沒有注入 Gemini 金鑰（API 回 API_KEY_INVALID），所以 Render 先不要設這個變數，等有金鑰的環境實測後再決定。新增 `backend/test/ai-provider.test.js`（5 個測試）與 `.github/workflows/test.yml`（PR 自動跑 `npm test`，因為雲端環境下載不到測試用 MongoDB）。
 
 **正式站資料現況**：用教師帳號建了 3 門**草稿**影片課（學生看不到），已加入展示學生，影片目前 queued：
 
@@ -27,7 +27,7 @@ PR #9（影片＋AI 主線：embedding 語意檢索、S 編號引用、FAQ 相�
 
 下一個 session 依序做：
 
-1. 修回答逾時（上述），跑 `npm test`，開 PR、合併（使用者已授權合併）。
+1. ~~修回答逾時~~：已完成，見上方「已修正」。合併後 Render 不需新增變數（預設 90 秒）；部署仍需 Manual Deploy。
 2. 請使用者在 Render 把 `EXTERNAL_PIPELINE` 改為 `gemini` 並 Manual Deploy（autoDeploy off；Claude 無 Render 權限）。部署後啟動時會自動處理 3 支 queued 影片。
 3. 用教師帳號確認 3 支影片 completed，學生帳號用 Gemini 模式各問一題，確認語意檢索、引用、點引用跳時間點；結果寫入 `artifacts/` 證據檔。
 4. 通過後發布 3 門新課、封存（不刪）舊 3 門文字課，更新 `docs/demo-courses.md`、`docs/demo-video-courses.md`、`docs/acceptance.md`。
