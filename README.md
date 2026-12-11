@@ -1,90 +1,79 @@
 # FocusFlow AI
 
-React + Express + MongoDB 課程學習系統。功能依據為 `Doc/四技第115413組-FocusFlow AI-系統手冊.pdf`；其餘 PDF 僅作參考。
+以課程逐字稿為依據的學習系統：教師建立課程與教材、指派學生；學生在課程內提問，查看引用並回到影片時間點；管理員維護帳號與站內公告。
 
-## 先看成果
+前端採 React 19、Vite 7、Master UI 2.4.0 灰白介面，後端為 Express、Mongoose 9 與 MongoDB。需求依據是 [FocusFlow 系統手冊](<Doc/四技第115413組-FocusFlow AI-系統手冊.pdf>)，`Doc/` 其餘 PDF 作為參考。手冊描述的完整功能與目前實作差距列於 [逐項驗收](docs/acceptance.md)。
 
-- [公開網站](https://focusflow-uil8.onrender.com/)／[管理員入口](https://focusflow-uil8.onrender.com/admin)
-- [網站 QR code](artifacts/focusflow-qr.png)／[上線與課堂展示說明](docs/live-site.md)
-- [30 秒實際操作影片](artifacts/focusflow-demo-v2.mp4)：學生課程 → 原文提問 → 引用跳轉 → 教師總覽。
-- [課程問答畫面](artifacts/course-answer.png)
-- [逐項驗收與未完成項目](docs/acceptance.md)
-- [灰白管理介面](artifacts/master-ui-admin.png)／[手機版](artifacts/master-ui-admin-mobile.png)
-- [正式站教師／學生代建狀態](docs/provision-users.md)
-- [免費上線步驟：GitHub＋Render Free＋Atlas Free](docs/deployment.md)
+## 網站與展示
 
-核心實作可在本機重現，使用者已完成 Render 免費部署並確認管理員可登入。代理端已通過公開 HTTPS 檢查，並完成正式教師／學生展示帳號建立及角色登入驗證；完整線上學習流程尚未驗收；**外部 AI／LINE／YouTube／SMTP 與語音模型尚未做真實服務驗收**。影片使用自製教材與人工逐字稿，回答清楚標示「課程片段檢索，未使用生成式 AI」。不以原文檢索冒充 Gemini 或向量搜尋。詳見上線說明中的驗收範圍。
+| 入口 | 用途 |
+|---|---|
+| [FocusFlow](https://focusflow-uil8.onrender.com/) | 教師、學生登入 |
+| [管理員入口](https://focusflow-uil8.onrender.com/admin) | 管理員登入與使用者管理 |
+| [健康檢查](https://focusflow-uil8.onrender.com/health) | 查看資料庫與外部服務狀態 |
+| [網站 QR code](artifacts/focusflow-qr.png) | 課堂掃碼開啟一般入口 |
+| [30 秒中文配音影片](artifacts/focusflow-demo-v2.mp4) | 本機實錄：提問、原文依據、時間跳轉與教師教材管理 |
 
-## 啟動（雲端 Linux）
+![灰白管理介面](artifacts/master-ui-admin.png)
 
-需要 Node.js >=22.12、npm、Python 3 + Pillow、自帶 FFmpeg/ffprobe。此環境使用 Node24、Python3.12、系統 Chromium。
+截至 **2026-12-11**，灰白新版已部署至 Render Free，資料存於 Atlas。公開 HTTPS 檢查與正式教師／學生帳號登入、角色存取已通過；完整線上課程學習流程、壓力測試及外部服務仍未驗收。證據與展示準備見 [上線說明](docs/live-site.md)。
+
+### 正式展示帳號
+
+| 身分 | Email | 密碼 |
+|---|---|---|
+| 教師 | `teacher.demo@example.com` | 由專案持有人私下提供 |
+| 學生 | `student.demo@example.com` | 由專案持有人私下提供 |
+
+這兩個帳號已在正式站建立，與本機測試帳號不同。`example.com` 是展示用地址，無法收信。密碼及登入 Token 不收錄於儲存庫；更多帳號由管理員建立，步驟見 [操作指南](docs/user-guide.md)。帳號不會因建立完成而自動加入課程，教師還需指派修課名單。
+
+## 目前可以做什麼
+
+| 功能 | 目前行為與限制 |
+|---|---|
+| 三種角色與帳號 | 學生註冊、角色登入、管理員建帳／搜尋／篩選／停用、個人資料與密碼修改 |
+| 課程與修課 | 草稿／發布／封存、教師加入與撤銷學生；CSV 名單以文字貼上，最多 200 列 |
+| 教材 | 免費站使用人工時間戳逐字稿，可附 YouTube 影片 ID；未附影片來源時可檢索文字，無法播放 |
+| 課程問答 | 預設「課程片段檢索（原文）」；依實際逐字稿回覆、無依據則拒答，保留對話與時間引用 |
+| 播放與進度 | 引用可跳到來源時間；本機影片支援 80% 完成紀錄，YouTube 觀看進度尚未同步 |
+| 其他流程 | 站內通知／公告、回報、短片腳本及審核介面；涉及外部生成或發布的步驟需另行接通與驗收 |
+
+**目前原文檢索不使用生成式 AI。** Gemini、LINE、SMTP、YouTube API 與語音辨識尚未完成真實服務驗收；Gemini embeddings／Atlas Vector Search 尚未實作。免費正式站停用本機影片上傳與 Whisper。外部服務的個別差距見 [驗收文件](docs/acceptance.md)，設定欄位見 [.env.example](.env.example)。
+
+## 本機快速啟動（Linux）
+
+需要 Node.js **22.12 以上**與 npm；本專案已在 Node 24 驗證。產生展示教材另需 Python 3（可用 `python` 指令）、Pillow、FFmpeg／ffprobe 與 Noto Sans CJK 字型，安裝位置見 [開發指南](docs/development.md)。第一次啟動需允許從 `fastdl.mongodb.org` 下載 MongoDB 7.0.24。
+
+在專案根目錄執行：
 
 ```sh
-cd /workspace/focusflow
-npm ci --cache /workspace/.npm-cache
+npm ci --cache .local/npm-cache
 python scripts/demo-media.py
 npm run build
 npm run dev -- --seed
 ```
 
-第一次啟動會從 `fastdl.mongodb.org` 下載真正的 MongoDB 7.0.24，保留正常 TLS 與下載校驗。`npm run dev` 在 loopback 啟動 MongoDB（WiredTiger）、API4000、Vite5173。MongoDB 資料和隨機 JWT 密鑰在忽略的 `.local/` 目錄中；關閉後下次再執行 `npm run dev` 即恢復，不需重新 seed。
+前端開發埠為 `5173`，API 為 `4000`，管理員路徑為 `/admin`。本機 MongoDB 與 JWT 密鑰保留在忽略的 `.local/`；下次啟動只需 `npm run dev`，不必重新 seed。Ctrl+C 停止這個指令啟動的服務。給其他人使用請提供正式 HTTPS 網址。
 
-每個雲端任務已隔離，使用現有 checkout，無需另建 worktree。程序不隨雲端快照保留，啟動步驟仍需重跑。Ctrl+C 停止本指令建立的服務。`--seed` 只加入不存在的展示資料，保留既有修改，正式模式禁止執行。
+### 僅限本機測試的公開帳密
 
-一般入口為前端服務，管理員入口加 `/admin`。建置後 API4000 亦提供前端與 `/admin`，可搭配 HTTPS 反向代理。localhost 是內部檢查位址，不能當成給其他人的公開展示網址。
-
-### 僅限本機示範的帳號
-
-| 角色 | 帳號 | 密碼 |
+| 身分 | Email | 密碼 |
 |---|---|---|
-| 學生 | student@focusflow.local | Student123! |
-| 教師 | teacher@focusflow.local | Teacher123! |
-| 管理員 | admin@focusflow.local | Admin123! |
+| 學生 | `student@focusflow.local` | `Student123!` |
+| 教師 | `teacher@focusflow.local` | `Teacher123!` |
+| 管理員 | `admin@focusflow.local` | `Admin123!` |
 
-以上是刻意公開的開發測試資料，禁止將 seeded 資料庫公開部署。正式部署使用獨立資料庫與自行設定的管理員帳號。
+以上帳密只在本機 `--seed` 後可用。正式環境使用獨立資料庫，啟動時會拒絕這三個公開示範 Email。詳細環境需求、測試及影片重錄見 [開發指南](docs/development.md)。
 
-## 已可操作
+## 文件導覽
 
-- 學生註冊／角色登入／失敗鎖定／刷新恢復；個人資料、私有頭像、Email及密碼修改。
-- 教師課程草稿／發布／封存，完整Email指派與撤銷，CSV逐列匯入；後端支援影片掛載／解除與刪除。
-- 人工逐字稿教材與真實本機影片播放；來源引用跳轉、80%完成、歷史對話。
-- 課程限定原文檢索，無證據拒答，50字、每日5次、個人月及全站月配額；requestId防重、重啟恢復預留、FAQ有效資料快取。
-- 批次影片上傳與處理／重試API；語音服務未啟用時明確503，不假裝建立索引。
-- 站內通知、公告、使用者管理、回報與私有截圖；短片腳本／版本審核及授權短片牆的基本流程。
+| 文件 | 內容 |
+|---|---|
+| [操作指南](docs/user-guide.md) | 管理員建帳 → 教師建課／教材／名單 → 學生提問，以及常見問題 |
+| [上線與課堂展示](docs/live-site.md) | 目前線上驗收範圍、QR、展示前檢查 |
+| [免費部署](docs/deployment.md) | Render＋Atlas 初次部署、後續更新與故障排查 |
+| [開發指南](docs/development.md) | 本機資料、測試、UI 樣式與配音影片重錄 |
+| [正式站帳號管理](docs/provision-users.md) | 已建立帳號、私密交付與安全代建工具 |
+| [逐項驗收](docs/acceptance.md) | FR-01～FR-23 實作狀態、證據及未完成項目 |
 
-## 外部服務與差異
-
-設定欄位參考 `.env.example`；不要把金鑰貼進對話或Git。未設定時對應功能明確不可用。啟用前須另行擴充環境允許網域並逐項驗收。
-
-- Gemini：已有真實生成adapter，使用實際課程片段；**尚未實作 Gemini embeddings／Atlas Vector Search**，本機使用明確標示的文字片段搜尋。
-- LINE：一次性綁定碼、原始body驗簽、切課與共用問答配額；Webhook為 `/api/v1/integrations/line/webhook`，需官方帳號與HTTPS。尚無QR介面。
-- SMTP：十分鐘、六位碼、五次錯誤失效、原子寄發節流、一次性重設；寄信adapter已有，真實信箱未驗收。
-- YouTube：OAuth上傳／隱私更新adapter已寫；目前主要產品流程採教師提供既有YouTube成品連結，**自動上傳、退回改私人的端到端工作流尚未接通**。未驗證可播放不得發布。
-- 語音：`STT_Whisper/transcribe.py` 使用真正 Faster-Whisper + FFmpeg；先在獨立venv安裝requirements並下載有權使用的模型，設定 `WHISPER_ENABLED=1`、`WHISPER_PYTHON`、`WHISPER_MODEL` 才啟用。預設關閉，尚未以真實語音影片驗收。
-- Mongoose使用9.13.4，取代手冊8，以避開已公布的驅動漏洞；實際MongoDB核心整合已測。
-
-## 驗證與重錄
-
-```sh
-npm run build
-npm test
-node scripts/e2e.mjs
-node scripts/demo.mjs
-npm audit --omit=dev
-```
-
-`npm test` 自動啟動隔離真實MongoDB。`node scripts/onboarding-e2e.mjs` 另驗證灰白介面的管理員建帳／搜尋／篩選與教師、學生首次使用流程（僅本機，不代表正式站已建立帳號）。E2E／錄影指令需先啟動demo服務；錄影使用系統Chromium和FFmpeg（可設定CHROMIUM_PATH／FFMPEG_PATH），會使用一次示範學生每日提問額度。MP4由真實瀏覽器錄影後製，固定30秒、1080p，含中文合成配音、繁體字幕與腳本原創底樂，未偽造服務回應。檢查記錄在 `artifacts/*evidence.json`。
-
-API主要入口 `/api/v1`，健康檢查 `/health` 會分辨「尚未設定」與「設定但未驗證」；設定存在不代表外部服務已可用。
-
-### 重錄含配音的展示影片
-
-先啟動本機服務，再準備只供影片後製使用的語音工具（不影響應用程式執行）：
-
-```sh
-python -m pip install --target .local/voice-tools --cache-dir /workspace/.pip-cache -r scripts/video-requirements.txt
-python scripts/prepare-demo-voice.py
-node scripts/demo.mjs
-```
-
-配音使用本機Kokoro v1.1-zh，模型經官方SHA256核對；無需語音API金鑰。分鏡與旁白在 `docs/demo-storyboard.json`，授權來源見 `docs/third-party/voice-notice.md`。重錄會建立獨立的示範學生並開啟乾淨對話，不消耗原示範學生的提問額度。產出新版MP4、SRT字幕與影片驗證記錄。
+`docs/superpowers/` 保存設計、計畫與審查歷史；目前操作方式以上述指南為準。[Master UI](docs/third-party/master-ui-notice.md) 與 [配音模型](docs/third-party/voice-notice.md) 的授權來源另列。
