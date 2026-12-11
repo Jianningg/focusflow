@@ -5,6 +5,7 @@ import crypto from "node:crypto";
 import { waitForExit } from "./process.mjs";
 process.chdir(new URL("..", import.meta.url).pathname);
 await mkdir(".local/mongo-data", { recursive: true });
+const devDatabaseName = process.env.MONGODB_DB_NAME || "test";
 let key;
 try {
   key = await readFile(".local/jwt.key", "utf8");
@@ -23,7 +24,7 @@ const mongo = await MongoMemoryServer.create({
 });
 if (process.argv.includes("--seed")) {
   const { default: mongoose } = await import("mongoose");
-  await mongoose.connect(mongo.getUri());
+  await mongoose.connect(mongo.getUri(), { dbName: devDatabaseName });
   const { seedDemo } = await import("../backend/src/seed.js");
   await seedDemo();
   await mongoose.disconnect();
@@ -36,7 +37,7 @@ await writeFile(
 const children = [
   spawn(process.execPath, ["backend/src/server.js"], {
     stdio: "inherit",
-    env: { ...process.env, JWT_SECRET: key, MONGODB_URI: mongo.getUri() },
+    env: { ...process.env, JWT_SECRET: key, MONGODB_URI: mongo.getUri(), MONGODB_DB_NAME: devDatabaseName },
   }),
   spawn(
     process.execPath,

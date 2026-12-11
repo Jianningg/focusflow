@@ -10,25 +10,7 @@ import {
 } from "lucide-react";
 import { api } from "../api";
 import { Pending, Alert, Empty, upload } from "./shared";
-function useAction() {
-  const [error, E] = useState(""),
-    [success, S] = useState(""),
-    [busy, B] = useState(false);
-  const run = async (fn, message) => {
-    E("");
-    S("");
-    B(true);
-    try {
-      await fn();
-      if (message) S(message);
-    } catch (e) {
-      E(e.message);
-    } finally {
-      B(false);
-    }
-  };
-  return { error, success, busy, run };
-}
+import useAction from "./useAction";
 export function Profile({ user, onUser }) {
   const a = useAction(),
     [avatar, A] = useState("");
@@ -61,7 +43,7 @@ export function Profile({ user, onUser }) {
       <Alert {...a} />
       <div className="manage-columns">
         <form
-          className="panel"
+          className="card app-panel"
           onSubmit={(e) => {
             e.preventDefault();
             const f = Object.fromEntries(new FormData(e.currentTarget));
@@ -83,21 +65,22 @@ export function Profile({ user, onUser }) {
               <p className="muted">{user.email}</p>
             </div>
           </div>
-          <label>
+          <label className="field">
             顯示名稱
             <input
               name="name"
               defaultValue={user.name}
               required
               maxLength={80}
+              className="input"
             />
           </label>
-          <button className="primary" disabled={a.busy}>
+          <button className="btn btn-primary primary" disabled={a.busy}>
             儲存姓名
           </button>
         </form>
         <form
-          className="panel"
+          className="card app-panel"
           onSubmit={(e) => {
             e.preventDefault();
             const form = e.currentTarget;
@@ -108,21 +91,22 @@ export function Profile({ user, onUser }) {
           }}
         >
           <h2>個人頭像</h2>
-          <label>
+          <label className="field">
             PNG、JPEG 或 WebP（最多 1 MiB）
             <input
               name="avatar"
               type="file"
               accept="image/png,image/jpeg,image/webp"
               required
+              className="input"
             />
           </label>
-          <button className="primary" disabled={a.busy}>
+          <button className="btn btn-primary primary" disabled={a.busy}>
             上傳頭像
           </button>
         </form>
         <form
-          className="panel"
+          className="card app-panel"
           onSubmit={(e) => {
             e.preventDefault();
             const form = e.currentTarget;
@@ -134,16 +118,17 @@ export function Profile({ user, onUser }) {
           }}
         >
           <h2>變更密碼</h2>
-          <label>
+          <label className="field">
             目前密碼
             <input
               name="currentPassword"
               type="password"
               required
               autoComplete="current-password"
+              className="input"
             />
           </label>
-          <label>
+          <label className="field">
             新密碼
             <input
               name="password"
@@ -151,14 +136,15 @@ export function Profile({ user, onUser }) {
               minLength={8}
               required
               autoComplete="new-password"
+              className="input"
             />
           </label>
-          <button className="primary" disabled={a.busy}>
+          <button className="btn btn-primary primary" disabled={a.busy}>
             更新密碼
           </button>
         </form>
         <form
-          className="panel"
+          className="card app-panel"
           onSubmit={(e) => {
             e.preventDefault();
             const f = Object.fromEntries(new FormData(e.currentTarget));
@@ -170,20 +156,21 @@ export function Profile({ user, onUser }) {
           }}
         >
           <h2>變更電子郵件</h2>
-          <label>
+          <label className="field">
             新 Email
-            <input type="email" name="email" required />
+            <input type="email" name="email" required className="input" />
           </label>
-          <label>
+          <label className="field">
             目前密碼
             <input
               type="password"
               name="currentPassword"
               required
               autoComplete="current-password"
+              className="input"
             />
           </label>
-          <button className="primary" disabled={a.busy}>
+          <button className="btn btn-primary primary" disabled={a.busy}>
             更新 Email
           </button>
         </form>
@@ -201,7 +188,7 @@ function LineBinding() {
     load().catch((e) => a.run(() => Promise.reject(e)));
   }, []);
   return (
-    <section className="panel">
+    <section className="card app-panel">
       <h2>LINE 學習助教</h2>
       <Alert {...a} />
       {state ? (
@@ -215,7 +202,7 @@ function LineBinding() {
           </p>
           {state.bound ? (
             <button
-              className="text-button"
+              className="btn btn-quiet text-button"
               onClick={() =>
                 a.run(async () => {
                   await api("/integrations/line", undefined, "DELETE");
@@ -227,7 +214,7 @@ function LineBinding() {
             </button>
           ) : (
             <button
-              className="primary"
+              className="btn btn-primary primary"
               disabled={!state.configured || a.busy}
               onClick={() =>
                 a.run(async () => C(await api("/integrations/line/code", {})))
@@ -283,9 +270,10 @@ export function Notifications() {
               await load();
             }, "已全部標記為已讀")
           }
+          className="btn btn-quiet"
         >
           全部標為已讀
-          <Check size={16} />
+          <Check size={16} className="icon" />
         </button>
       </div>
       <Alert {...a} />
@@ -294,13 +282,18 @@ export function Notifications() {
           <div className="notification-list">
             {data.notifications.map((n) => (
               <button
-                className={"notification " + (!n.read ? "unread" : "")}
+                className={
+                  "btn btn-quiet " +
+                  ("notification " + (!n.read ? "unread" : ""))
+                }
                 key={n._id}
                 onClick={() =>
                   a.run(async () => {
                     await api(
                       "/notifications/" + n._id,
-                      { read: !n.read },
+                      {
+                        read: !n.read,
+                      },
                       "PATCH",
                     );
                     await load();
@@ -308,7 +301,7 @@ export function Notifications() {
                 }
               >
                 <span className="notification-icon">
-                  <Bell size={20} />
+                  <Bell size={20} className="icon" />
                 </span>
                 <div>
                   <h3>{n.title}</h3>
@@ -341,7 +334,7 @@ export function Feedback({ admin }) {
       <Alert {...a} />
       <div className="manage-columns">
         <form
-          className="panel"
+          className="card app-panel"
           onSubmit={(e) => {
             e.preventDefault();
             const form = e.currentTarget;
@@ -354,25 +347,25 @@ export function Feedback({ admin }) {
         >
           <h2>告訴我們遇到的問題</h2>
           <div className="form-row">
-            <label>
+            <label className="field">
               問題分類
-              <select name="category">
+              <select name="category" className="select">
                 <option value="account">帳號與登入</option>
                 <option value="course">課程教材</option>
                 <option value="qa">課程問答</option>
                 <option value="other">其他</option>
               </select>
             </label>
-            <label>
+            <label className="field">
               嚴重程度
-              <select name="severity">
+              <select name="severity" className="select">
                 <option value="low">輕微</option>
                 <option value="medium">一般</option>
                 <option value="high">嚴重</option>
               </select>
             </label>
           </div>
-          <label>
+          <label className="field">
             問題說明
             <textarea
               name="description"
@@ -380,22 +373,24 @@ export function Feedback({ admin }) {
               required
               maxLength={5000}
               placeholder="請描述發生的步驟、預期結果與實際情形。"
+              className="input"
             />
           </label>
-          <label>
+          <label className="field">
             截圖（最多三張，每張 10 MiB）
             <input
               name="screenshots"
               type="file"
               accept="image/png,image/jpeg,image/webp"
               multiple
+              className="input"
             />
           </label>
-          <button className="primary" disabled={a.busy}>
+          <button className="btn btn-primary primary" disabled={a.busy}>
             送出回報
           </button>
         </form>
-        <section className="panel">
+        <section className="card app-panel">
           <h2>{admin ? "所有回報" : "我的回報"}</h2>
           {list.length ? (
             list.map((f) => (
@@ -420,9 +415,11 @@ function FeedbackItem({ f, admin, run, load }) {
     <div className="feedback-item">
       <div className="sectionheading">
         <span className="pill">
-          {{ pending: "待處理", processing: "處理中", resolved: "已解決" }[
-            f.status
-          ] || f.status}
+          {{
+            pending: "待處理",
+            processing: "處理中",
+            resolved: "已解決",
+          }[f.status] || f.status}
         </span>
         <small className="muted">
           {new Date(f.createdAt).toLocaleDateString("zh-TW")}
@@ -444,7 +441,7 @@ function FeedbackItem({ f, admin, run, load }) {
             }, "處理狀態已更新");
           }}
         >
-          <select name="status" defaultValue={f.status}>
+          <select name="status" defaultValue={f.status} className="select">
             <option value="pending">待處理</option>
             <option value="processing">處理中</option>
             <option value="resolved">已解決</option>
@@ -454,171 +451,12 @@ function FeedbackItem({ f, admin, run, load }) {
             name="note"
             defaultValue={f.note}
             placeholder="處理備註"
+            className="input"
           />
-          <button className="text-button">更新狀態</button>
+          <button className="btn btn-quiet text-button">更新狀態</button>
         </form>
       )}
     </div>
-  );
-}
-export function Admin() {
-  const a = useAction(),
-    [users, U] = useState([]),
-    [services, S] = useState(null);
-  const load = () => api("/admin/users").then((d) => U(d.users));
-  useEffect(() => {
-    load().catch((e) => a.run(() => Promise.reject(e)));
-    api("/admin/services")
-      .then((d) => S(d.services))
-      .catch((e) => a.run(() => Promise.reject(e)));
-  }, []);
-  return (
-    <>
-      <div className="eyebrow">SYSTEM WORKSPACE</div>
-      <h1>系統管理</h1>
-      <Alert {...a} />
-      <section className="panel wide">
-        <h2>真實服務狀態</h2>
-        <div className="service-grid">
-          {services ? (
-            Object.entries(services).map(([key, s]) => (
-              <div className="service" key={key}>
-                <b>{key.toUpperCase()}</b>
-                <span
-                  className={"status " + (s.available ? "completed" : "queued")}
-                >
-                  {s.available ? "可用" : s.configured ? "尚未驗證" : "待設定"}
-                </span>
-                <p>{s.detail}</p>
-              </div>
-            ))
-          ) : (
-            <Pending />
-          )}
-        </div>
-      </section>
-      <div className="manage-columns">
-        <form
-          className="panel"
-          onSubmit={(e) => {
-            e.preventDefault();
-            const form = e.currentTarget;
-            const f = Object.fromEntries(new FormData(form));
-            a.run(async () => {
-              await api("/admin/users", f);
-              form.reset();
-              await load();
-            }, "使用者已建立");
-          }}
-        >
-          <h2>
-            <Plus size={20} />
-            建立使用者
-          </h2>
-          <label>
-            姓名
-            <input name="name" required />
-          </label>
-          <label>
-            Email
-            <input name="email" type="email" required />
-          </label>
-          <label>
-            初始密碼
-            <input
-              name="password"
-              type="password"
-              minLength={8}
-              required
-              autoComplete="new-password"
-            />
-          </label>
-          <label>
-            身分
-            <select name="role">
-              <option value="teacher">教師</option>
-              <option value="student">學生</option>
-            </select>
-          </label>
-          <button className="primary" disabled={a.busy}>
-            建立帳號
-          </button>
-        </form>
-        <form
-          className="panel"
-          onSubmit={(e) => {
-            e.preventDefault();
-            const form = e.currentTarget;
-            const f = Object.fromEntries(new FormData(form));
-            a.run(async () => {
-              await api("/admin/announcements", f);
-              form.reset();
-            }, "公告已發送至站內通知");
-          }}
-        >
-          <h2>發布全站公告</h2>
-          <label>
-            公告內容
-            <textarea name="title" rows={5} maxLength={300} required />
-          </label>
-          <button className="primary" disabled={a.busy}>
-            發送公告
-          </button>
-        </form>
-      </div>
-      <section className="panel wide">
-        <h2>使用者管理</h2>
-        <div className="table-scroll">
-          <table>
-            <thead>
-              <tr>
-                <th>使用者</th>
-                <th>身分</th>
-                <th>帳號狀態</th>
-                <th>操作</th>
-              </tr>
-            </thead>
-            <tbody>
-              {users.map((u) => (
-                <tr key={u.id}>
-                  <td>
-                    <b>{u.name}</b>
-                    <small>{u.email}</small>
-                  </td>
-                  <td>
-                    {
-                      { student: "學生", teacher: "教師", admin: "管理員" }[
-                        u.role
-                      ]
-                    }
-                  </td>
-                  <td>{u.active ? "啟用中" : "已停用"}</td>
-                  <td>
-                    {u.role !== "admin" && (
-                      <button
-                        className="text-button"
-                        onClick={() =>
-                          a.run(async () => {
-                            await api(
-                              "/admin/users/" + u.id,
-                              { active: !u.active },
-                              "PATCH",
-                            );
-                            await load();
-                          }, "帳號狀態已更新")
-                        }
-                      >
-                        {u.active ? "停用" : "啟用"}
-                      </button>
-                    )}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </section>
-    </>
   );
 }
 export function Shorts({ courses, user }) {
@@ -666,7 +504,7 @@ export function Shorts({ courses, user }) {
             </div>
             {cursor && (
               <button
-                className="primary"
+                className="btn btn-primary primary"
                 onClick={() => a.run(() => load(true))}
               >
                 載入更多
@@ -682,11 +520,15 @@ export function Shorts({ courses, user }) {
         <Pending />
       )}
       {user.role !== "student" && (
-        <section className="panel wide">
+        <section className="card app-panel wide">
           <h2>短片腳本工作區</h2>
-          <label>
+          <label className="field">
             選擇課程
-            <select value={courseId} onChange={(e) => CI(e.target.value)}>
+            <select
+              value={courseId}
+              onChange={(e) => CI(e.target.value)}
+              className="select"
+            >
               <option value="">請選擇課程</option>
               {courses.map((c) => (
                 <option key={c._id} value={c._id}>
@@ -709,15 +551,20 @@ export function Shorts({ courses, user }) {
                   }, "腳本已產生");
                 }}
               >
-                <label>
+                <label className="field">
                   腳本主題
-                  <input name="topic" required maxLength={100} />
+                  <input
+                    name="topic"
+                    required
+                    maxLength={100}
+                    className="input"
+                  />
                 </label>
                 <p className="microcopy">
                   需設定生成式 AI
                   服務。系統不提供自動剪輯，成品須由教師另行製作。
                 </p>
-                <button className="primary" disabled={a.busy}>
+                <button className="btn btn-primary primary" disabled={a.busy}>
                   依教材產生腳本
                 </button>
               </form>
@@ -746,12 +593,15 @@ function ScriptItem({ script: s, run, reload }) {
       </summary>
       <pre>{s.content || s.script || s.text}</pre>
       <button
-        className="text-button"
+        className="btn btn-quiet text-button"
         onClick={() =>
           run(async () => {
             await api(
               "/scripts/" + s._id,
-              { status: "approved", version: s.version },
+              {
+                status: "approved",
+                version: s.version,
+              },
               "PATCH",
             );
             await reload();
@@ -776,19 +626,19 @@ function ScriptItem({ script: s, run, reload }) {
           );
         }}
       >
-        <label>
+        <label className="field">
           成品標題
-          <input name="title" required />
+          <input name="title" required className="input" />
         </label>
-        <label>
+        <label className="field">
           YouTube 成品連結
-          <input name="youtubeUrl" type="url" required />
+          <input name="youtubeUrl" type="url" required className="input" />
         </label>
-        <label className="checkbox">
-          <input type="checkbox" required />
+        <label className="field ff-checkbox-row">
+          <input type="checkbox" required className="checkbox" />
           我確認此成品已另行製作，擁有使用權利並已完成必要揭露。
         </label>
-        <button className="primary">提交成品審核</button>
+        <button className="btn btn-primary primary">提交成品審核</button>
       </form>
     </details>
   );

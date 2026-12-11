@@ -1,0 +1,8 @@
+{
+  "verifiedAt": "2026-12-11T06:38:29.327Z",
+  "scope": "local real app; transport delays/failures injected only at HTTP boundary",
+  "checks": [
+    "Student sees pending, then explicit course failure, never an enrollment empty state; retry loads actual course",
+    "Teacher roster failure stops pending wording and offers retry; retry loads actual enrollments"
+  ]
+}
