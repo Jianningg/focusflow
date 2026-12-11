@@ -33,7 +33,10 @@ export default function CourseTools({ data, refresh, run, busy }) {
             .filter((c) => c._id !== id)
             .map(async (c) => {
               const d = await api("/courses/" + c._id);
-              return d.videos.map((v) => ({ ...v, courseTitle: c.title }));
+              return d.videos.map((v) => ({
+                ...v,
+                courseTitle: c.title,
+              }));
             }),
         );
         if (alive)
@@ -54,7 +57,7 @@ export default function CourseTools({ data, refresh, run, busy }) {
     };
   }, [id, data.videos.length]);
   return (
-    <section className="panel">
+    <section className="card app-panel">
       <h2>教材工具與處理批次</h2>
       <Alert error={error} />
       <p className="microcopy">
@@ -79,9 +82,9 @@ export default function CourseTools({ data, refresh, run, busy }) {
           );
         }}
       >
-        <label>
+        <label className="field">
           掛載其他課程的教材
-          <select name="video" required>
+          <select name="video" required className="select">
             <option value="">選擇既有教材</option>
             {videos.map((v) => (
               <option key={v._id} value={v._id}>
@@ -90,7 +93,10 @@ export default function CourseTools({ data, refresh, run, busy }) {
             ))}
           </select>
         </label>
-        <button disabled={busy || !videos.length} className="text-button">
+        <button
+          disabled={busy || !videos.length}
+          className="btn btn-quiet text-button"
+        >
           加入此課程
         </button>
       </form>
@@ -99,7 +105,7 @@ export default function CourseTools({ data, refresh, run, busy }) {
           <span>{v.title}</span>
           {v.course !== id ? (
             <button
-              className="text-button"
+              className="btn btn-quiet text-button"
               disabled={busy}
               onClick={() =>
                 run(
@@ -117,7 +123,7 @@ export default function CourseTools({ data, refresh, run, busy }) {
             </button>
           ) : (
             <button
-              className="danger-link"
+              className="btn btn-quiet danger-link"
               disabled={busy || ["queued", "processing"].includes(v.status)}
               onClick={() => {
                 if (
@@ -137,7 +143,7 @@ export default function CourseTools({ data, refresh, run, busy }) {
         </div>
       ))}
       <button
-        className="text-button"
+        className="btn btn-quiet text-button"
         disabled={busy}
         onClick={() =>
           run(() => api(`/courses/${id}/faq/clear`, {}), "已清除常見問題快取")

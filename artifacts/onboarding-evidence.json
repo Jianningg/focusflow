@@ -1,0 +1,9 @@
+{
+  "scope": "isolated local UI, not production account creation",
+  "verifiedAt": "2026-12-11T06:34:18.871Z",
+  "checks": [
+    "Administrator creates two local users, searches and filters, sees zero-result feedback, keyboard advances to role filter; desktop and 390px have no document overflow",
+    "teacher: role-specific first steps, identity restored after reload, desktop and mobile layout",
+    "student: role-specific first steps, identity restored after reload, desktop and mobile layout"
+  ]
+}

@@ -1,5 +1,4 @@
 import React, { useState, useEffect } from "react";
-
 import {
   ArrowUpRight,
   ArrowRight,
@@ -16,7 +15,6 @@ import {
   LoaderCircle,
 } from "lucide-react";
 import { api } from "../api";
-
 export default function Auth({ onLogin }) {
   const [error, E] = useState(""),
     [register, R] = useState(false),
@@ -50,7 +48,7 @@ export default function Auth({ onLogin }) {
       <section className="story">
         <a className="brand" href="/">
           <span className="brandmark">
-            <Sparkles size={23} />
+            <Sparkles size={23} className="icon" />
           </span>
           focusflow<span className="ai">AI</span>
         </a>
@@ -69,7 +67,7 @@ export default function Auth({ onLogin }) {
           <div className="illustration">
             <div className="video-mini">
               <div className="play">
-                <Play fill="currentColor" />
+                <Play fill="currentColor" className="icon" />
               </div>
               <div>
                 <small>YOUR NEXT LEARNING MOMENT</small>
@@ -84,7 +82,7 @@ export default function Auth({ onLogin }) {
             </div>
             <div className="answer-mini">
               <span className="icon">
-                <Sparkles size={18} />
+                <Sparkles size={18} className="icon" />
               </span>
               <div>
                 <b>每個答案，都有跡可循</b>
@@ -95,13 +93,13 @@ export default function Auth({ onLogin }) {
           </div>
           <div className="features">
             <span>
-              <Check size={15} /> 課程專屬問答
+              <Check size={15} className="icon" /> 課程專屬問答
             </span>
             <span>
-              <Check size={15} /> 來源時間引用
+              <Check size={15} className="icon" /> 來源時間引用
             </span>
             <span>
-              <Check size={15} /> 學習進度追蹤
+              <Check size={15} className="icon" /> 學習進度追蹤
             </span>
           </div>
         </div>
@@ -115,7 +113,7 @@ export default function Auth({ onLogin }) {
         </div>
         <div className="loginbox">
           <div className="smallbadge">
-            <GraduationCap size={16} /> LEARN WITH CLARITY
+            <GraduationCap size={16} className="icon" /> LEARN WITH CLARITY
           </div>
           <h2>
             {register
@@ -134,7 +132,8 @@ export default function Auth({ onLogin }) {
                 <button
                   key={v}
                   onClick={() => Role(v)}
-                  className={role === v ? "selected" : ""}
+                  aria-pressed={role === v}
+                  className={"btn btn-quiet " + (role === v ? "selected" : "")}
                 >
                   {t}
                 </button>
@@ -168,17 +167,22 @@ export default function Auth({ onLogin }) {
               }}
             >
               <h3>{reset ? "重設密碼" : "忘記密碼"}</h3>
-              <label>
+              <label className="field">
                 電子郵件
-                <input name="email" type="email" required />
+                <input name="email" type="email" required className="input" />
               </label>
               {reset && (
                 <>
-                  <label>
+                  <label className="field">
                     六位數驗證碼
-                    <input name="code" pattern="[0-9]{6}" required />
+                    <input
+                      name="code"
+                      pattern="[0-9]{6}"
+                      required
+                      className="input"
+                    />
                   </label>
-                  <label>
+                  <label className="field">
                     新密碼
                     <input
                       name="password"
@@ -186,6 +190,7 @@ export default function Auth({ onLogin }) {
                       minLength={8}
                       required
                       autoComplete="new-password"
+                      className="input"
                     />
                   </label>
                 </>
@@ -200,11 +205,14 @@ export default function Auth({ onLogin }) {
                   {notice}
                 </div>
               )}
-              <button className="primary submit" disabled={busy}>
+              <button
+                className="btn btn-primary primary submit"
+                disabled={busy}
+              >
                 {reset ? "重設密碼" : "寄送驗證碼"}
               </button>
               <button
-                className="text-button"
+                className="btn btn-quiet text-button"
                 type="button"
                 onClick={() => {
                   F(false);
@@ -218,17 +226,18 @@ export default function Auth({ onLogin }) {
           ) : (
             <form onSubmit={login}>
               {register && (
-                <label>
+                <label className="field">
                   姓名
                   <input
                     name="name"
                     required
                     placeholder="怎麼稱呼你？"
                     maxLength="80"
+                    className="input"
                   />
                 </label>
               )}
-              <label>
+              <label className="field">
                 電子郵件
                 <input
                   name="email"
@@ -236,9 +245,10 @@ export default function Auth({ onLogin }) {
                   placeholder="you@example.com"
                   required
                   autoComplete="username"
+                  className="input"
                 />
               </label>
-              <label>
+              <label className="field">
                 密碼
                 <input
                   name="password"
@@ -247,6 +257,7 @@ export default function Auth({ onLogin }) {
                   placeholder="輸入至少 8 字元密碼"
                   required
                   autoComplete={register ? "new-password" : "current-password"}
+                  className="input"
                 />
               </label>
               {error && (
@@ -254,21 +265,24 @@ export default function Auth({ onLogin }) {
                   {error}
                 </div>
               )}
-              <button className="primary submit" disabled={busy}>
+              <button
+                className="btn btn-primary primary submit"
+                disabled={busy}
+              >
                 {busy ? (
-                  <LoaderCircle className="spin" size={18} />
+                  <LoaderCircle className="icon spin" size={18} />
                 ) : register ? (
                   "建立學生帳號"
                 ) : (
                   "登入學習空間"
                 )}
-                {!busy && <ArrowRight size={18} />}
+                {!busy && <ArrowRight size={18} className="icon" />}
               </button>
             </form>
           )}
           {!forgot && !register && (
             <button
-              className="forgot-button"
+              className="btn btn-quiet forgot-button"
               onClick={() => {
                 F(true);
                 E("");
@@ -286,14 +300,16 @@ export default function Auth({ onLogin }) {
                   R(!register);
                   E("");
                 }}
+                className="btn btn-quiet"
               >
                 {register ? "返回登入" : "建立學生帳號"}{" "}
-                <ArrowUpRight size={14} />
+                <ArrowUpRight size={14} className="icon" />
               </button>
             </div>
           )}
           <div className="privacy">
-            <Shield size={15} /> 教師與管理員帳號由系統管理員建立
+            <Shield size={15} className="icon" />{" "}
+            教師與管理員帳號由系統管理員建立
           </div>
         </div>
         <div className="loginbottom">

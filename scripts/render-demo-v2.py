@@ -6,7 +6,7 @@ WORK=ROOT/'.local/video-v2';WORK.mkdir(parents=True,exist_ok=True)
 SCENES=json.loads((ROOT/'docs/demo-storyboard.json').read_text())
 CAP=json.loads((WORK/'capture.json').read_text());RAW=CAP['raw'];EVENTS=CAP['events']
 FONT='/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc';BOLD='/usr/share/fonts/opentype/noto/NotoSansCJK-Bold.ttc'
-GREEN='0x143e38';PAPER='0xF5F6EF';ACCENT='0x80C5A0';MUTED='0x6D8275'
+GREEN='0x181818';PAPER='0xF7F7F7';ACCENT='0xD4D4D4';MUTED='0x727272'
 
 def run(args,log):
  with open(WORK/log,'w') as f:
@@ -44,20 +44,20 @@ for i,s in enumerate(SCENES):
   frame_top=278 if name=='teacher' else 158
   if name=='teacher':
    filters[0]=filters[0].replace('scale=1080:760','scale=1080:520').replace('pad=1080:760','pad=1080:520')
-  base=f'drawbox=x=742:y={frame_top+12}:w=1080:h={frame_height}:color=0x143e38@0.07:t=fill,drawbox=x=730:y={frame_top}:w=1080:h={frame_height}:color=white:t=fill' 
+  base=f'drawbox=x=742:y={frame_top+12}:w=1080:h={frame_height}:color=0x353535@0.07:t=fill,drawbox=x=730:y={frame_top}:w=1080:h={frame_height}:color=white:t=fill'
   filters.append(f'[0:v]{base}[canvas]');filters.append(f'[canvas][shot]overlay=730:{frame_top}:shortest=1[composite]')
   typography=[label('focusflow  /  AI',96,62,36,bold=True,name=name+'-brand'),label('實際操作｜課程原文檢索',1430,72,23,name=name+'-mode'),label(s['chapter'],96,248,25,MUTED,name=name+'-chapter'),label(s['title'],96,337,64,bold=True,name=name+'-title'),label(s['body'],96,574,29,MUTED,name=name+'-body'),label('01 提問  ─  02 看來源  ─  03 回影片',96,958,25,name=name+'-steps'),label('本機實作示範・人工逐字稿・合成旁白',96,1023,19,MUTED,name=name+'-foot')]
-  typography+=['drawbox=x=96:y=920:w=520:h=4:color=0xDBE5D8:t=fill',f'drawbox=x=96:y=920:w={min(520,130*i)}:h=4:color=0x548C68:t=fill']
-  if name=='click':typography.append(label('00:12',96,710,88,'0x4D8D66',bold=True,name='time-marker'))
+  typography+=['drawbox=x=96:y=920:w=520:h=4:color=0xE2E2E2:t=fill',f'drawbox=x=96:y=920:w={min(520,130*i)}:h=4:color=0x7D7D7D:t=fill']
+  if name=='click':typography.append(label('00:12',96,710,88,'0x7D7D7D',bold=True,name='time-marker'))
   filters.append('[composite]'+','.join(typography)+',format=yuv420p,setsar=1,settb=1/30[out]')
  else:
-  typography=[label('focusflow  /  AI',96,62,38,'0xE9F5E9',bold=True,name=name+'-brand'),label('本機實作示範・課程原文檢索',96,1020,22,'0xA4C8AF',name=name+'-foot')]
+  typography=[label('focusflow  /  AI',96,62,38,'0xF2F2F2',bold=True,name=name+'-brand'),label('本機實作示範・課程原文檢索',96,1020,22,'0xBFBFBF',name=name+'-foot')]
   if name=='intro':
-   typography += [label('有疑問，',96,260,98,'0xF4F8EE',bold=True,name='intro-line1',alpha='min(1,t*3)'),label('直接回到課程。',96,390,98,'0xABD5B8',bold=True,name='intro-line2',alpha='min(1,max(0,(t-0.2)*3))'),label('提問、核對來源、接續理解。',100,588,36,'0xD8EADC',name='intro-sub')]
+   typography += [label('有疑問，',96,260,98,'0xF6F6F6',bold=True,name='intro-line1',alpha='min(1,t*3)'),label('直接回到課程。',96,390,98,'0xCACACA',bold=True,name='intro-line2',alpha='min(1,max(0,(t-0.2)*3))'),label('提問、核對來源、接續理解。',100,588,36,'0xE5E5E5',name='intro-sub')]
    for j,t in enumerate(['01  提出問題','02  核對來源','03  回到片段']):
-    yy=255+j*160;typography += [f'drawbox=x=1270:y={yy}:w=550:h=115:color=0xFFFFFF@0.055:t=fill',label(t,1312,yy+35,36,'0xD8EADC',name='intro-card'+str(j))]
+    yy=255+j*160;typography += [f'drawbox=x=1270:y={yy}:w=550:h=115:color=0xFFFFFF@0.055:t=fill',label(t,1312,yy+35,36,'0xE5E5E5',name='intro-card'+str(j))]
   else:
-   typography += [label(s['title'],'(w-tw)/2',337,84,'0xEFF7E9',bold=True,name='outro-title'),label(s['body'],'(w-tw)/2',485,36,'0xB5DCC0',name='outro-sub'),label('FocusFlow AI','(w-tw)/2',670,44,'0xE7F5DF',bold=True,name='outro-brand'), 'drawbox=x=810:y=782:w=300:h=4:color=0x8CC7A1:t=fill']
+   typography += [label(s['title'],'(w-tw)/2',337,84,'0xF4F4F4',bold=True,name='outro-title'),label(s['body'],'(w-tw)/2',485,36,'0xD2D2D2',name='outro-sub'),label('FocusFlow AI','(w-tw)/2',670,44,'0xF0F0F0',bold=True,name='outro-brand'), 'drawbox=x=810:y=782:w=300:h=4:color=0xB8B8B8:t=fill']
   filters.append('[0:v]'+','.join(typography)+',format=yuv420p,setsar=1,settb=1/30[out]')
  args+=['-filter_complex',';'.join(filters),'-map','[out]','-an','-t',str(d),'-c:v','libx264','-preset','fast','-threads','2','-crf','18','-pix_fmt','yuv420p',str(WORK/f'{name}.mp4')]
  print('Rendering',name,flush=True);run(args,name+'-render.log')
@@ -102,7 +102,7 @@ def ass_time(t):
  cs=round(t*100);return f'{cs//360000:01}:{cs//6000%60:02}:{cs//100%60:02}.{cs%100:02}'
 header='[Script Info]\nPlayResX: 1920\nPlayResY: 1080\nWrapStyle: 2\n\n[V4+ Styles]\nFormat: Name,Fontname,Fontsize,PrimaryColour,SecondaryColour,OutlineColour,BackColour,Bold,Italic,Underline,StrikeOut,ScaleX,ScaleY,Spacing,Angle,BorderStyle,Outline,Shadow,Alignment,MarginL,MarginR,MarginV,Encoding\nStyle: Narration,Noto Sans CJK TC,40,&H00FFFFFF,&H00FFFFFF,&H00000000,&H00000000,0,0,0,0,100,100,0,0,1,0,0,2,100,100,25,1\n\n[Events]\nFormat: Layer,Start,End,Style,Name,MarginL,MarginR,MarginV,Effect,Text\n'
 ass.write_text(header+'\n'.join(f"Dialogue: 0,{ass_time(x['start'])},{ass_time(x['end'])},Narration,,0,0,0,,{{\\fad(60,80)}}{x['text']}" for x in subtitle_lines))
-args+=['-filter_complex',';'.join(filters),'-map','0:v','-map','[audio]','-vf',f"drawbox=x=0:y=990:w=1920:h=90:color=0x123B34@0.98:t=fill,ass='{ass}'",'-c:v','libx264','-preset','fast','-threads','2','-crf','18','-c:a','aac','-b:a','192k','-ar','48000','-ac','2','-t','30','-movflags','+faststart','-metadata','title=FocusFlow AI — 30秒特色示範','-metadata','comment=Actual UI recording; extractive retrieval; synthetic Mandarin narration; original generated music.',str(ROOT/'artifacts/focusflow-demo-v2.mp4')]
+args+=['-filter_complex',';'.join(filters),'-map','0:v','-map','[audio]','-vf',f"drawbox=x=0:y=990:w=1920:h=90:color=0x323232@0.98:t=fill,ass='{ass}'",'-c:v','libx264','-preset','fast','-threads','2','-crf','18','-c:a','aac','-b:a','192k','-ar','48000','-ac','2','-t','30','-movflags','+faststart','-metadata','title=FocusFlow AI — 30秒特色示範','-metadata','comment=Actual UI recording; extractive retrieval; synthetic Mandarin narration; original generated music.',str(ROOT/'artifacts/focusflow-demo-v2.mp4')]
 print('Mixing Mandarin narration and music',flush=True);run(args,'mix.log')
 shutil.copyfile(ROOT/'artifacts/focusflow-demo-v2.mp4',ROOT/'artifacts/focusflow-demo.mp4')
 (ROOT/'artifacts/video-v2-evidence.json').write_text(json.dumps({'capture':'Actual authenticated browser operations, fresh conversation','syntheticNarration':True,'voiceModel':'Kokoro v1.1-zh int8 / zf_001','modelSha256':'259c9c8bc906d6078e4e0570421885dabb68b539c2f970fcbb890a58eeaf3e9c','resolution':'1920x1080','duration':30,'music':'Original synthesized instrumental bed','disclosure':'Local extractive course retrieval, manual transcript; no generated answer claimed','narration':subtitle_lines,'pageErrors':CAP['errors']},ensure_ascii=False,indent=2))
