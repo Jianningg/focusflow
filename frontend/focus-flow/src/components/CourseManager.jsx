@@ -262,7 +262,7 @@ export default function CourseManager({ data, refresh }) {
               YouTube 自動逐字稿
             </h2>
             <p className="muted">
-              系統以 Whisper 產生含時間戳的逐字稿並建立語意檢索，通常需要數分鐘。
+              系統自動產生含時間戳的逐字稿並建立語意檢索，通常需要數分鐘；時間點為估計值。
             </p>
             <label className="field">
               影片標題
@@ -433,7 +433,9 @@ export default function CourseManager({ data, refresh }) {
                         ? "人工逐字稿"
                         : v.transcriptSource === "faster-whisper"
                           ? "語音辨識逐字稿"
-                          : "課程影片"}
+                          : v.transcriptSource === "gemini-youtube"
+                            ? "Gemini 自動逐字稿"
+                            : "課程影片"}
                     </small>
                     {v.error && <p className="error">{v.error}</p>}
                     {v.status === "queued" && v.error && (
