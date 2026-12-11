@@ -1,0 +1,52 @@
+{
+  "verifiedAt": "2026-12-11T07:50:35.826Z",
+  "origin": "https://focusflow-uil8.onrender.com",
+  "bundle": "docs/demo/courses.json",
+  "bundleSha256": "9d34179f8e01bd1e836f7ad34b0bbaf3dc12898e71bb495c457ca4c1f91cab13",
+  "createdCourses": 3,
+  "createdLessons": 6,
+  "courses": [
+    {
+      "key": "database",
+      "id": "6b1bab36204b625f095588aa",
+      "title": "示範｜資料庫設計入門",
+      "status": "published",
+      "lessons": 2,
+      "segments": 12,
+      "studentAccessVerified": true,
+      "contentMatchesBundle": true,
+      "media": "original text only; no video attached"
+    },
+    {
+      "key": "web-api",
+      "id": "6b1bab3b204b625f095588b9",
+      "title": "示範｜網頁與 API 入門",
+      "status": "published",
+      "lessons": 2,
+      "segments": 12,
+      "studentAccessVerified": true,
+      "contentMatchesBundle": true,
+      "media": "original text only; no video attached"
+    },
+    {
+      "key": "safety-ai",
+      "id": "6b1bab40204b625f095588c8",
+      "title": "示範｜數位安全與 AI 素養",
+      "status": "published",
+      "lessons": 2,
+      "segments": 12,
+      "studentAccessVerified": true,
+      "contentMatchesBundle": true,
+      "media": "original text only; no video attached"
+    }
+  ],
+  "studentQuestion": {
+    "courseId": "6b1bab36204b625f095588aa",
+    "question": "主鍵是什麼？",
+    "mode": "extractive",
+    "answerAndSourceVerified": true,
+    "historyVerified": true,
+    "remainingAfterFirstRequest": 4
+  },
+  "scope": "Live teacher creation/publishing/enrollment, student course and original text access, and one real student extractive question; no media playback, video seeking or external AI tested"
+}
