@@ -7,15 +7,16 @@
 下一個 session 依序做：
 
 1. **真實 Gemini 實測**：使用者已在 Claude 環境 `focusflow` 的 Network secrets 加 `generativelanguage.googleapis.com`／`x-goog-api-key`（新 session 才生效）。程式需 `GEMINI_API_KEY` 有值，給任意假值即可，代理會換成真金鑰。先呼叫 models list 確認 embedding 模型名稱（手冊寫 `gemini-embedding-2`，程式預設 `gemini-embedding-001`）、`outputDimensionality`、generateContent 的 `responseSchema` JSON 是否正常。
-2. **重製展示影片**：使用者嫌舊 30 秒影片太差，已刪除（舊檔在 git 歷史）。新影片要求：展示新 AI 主線（教師貼 YouTube → 自動逐字稿 → 學生提問 → Gemini 引用回答 → 點引用跳時間點）；**不要生硬的合成配音**（改字幕或其他方式，先問使用者）；**節奏放慢、加游標與重點放大**。需真實 Gemini，建議在第 1 步通過後錄製。
-3. 推 PR、合併、引導使用者完成 Render／GitHub secrets 設定與 Manual Deploy，再 backfill 3 門示範課程並線上驗收。
+2. **重製展示影片**（用 3a 的影片課錄）：使用者嫌舊 30 秒影片太差，已刪除（舊檔在 git 歷史）。新影片要求：展示新 AI 主線（教師貼 YouTube → 自動逐字稿 → 學生提問 → Gemini 引用回答 → 點引用跳時間點）；**不要生硬的合成配音**（改字幕或其他方式，先問使用者）；**節奏放慢、加游標與重點放大**。需真實 Gemini，建議在第 1 步通過後錄製。
+3. 推 PR、合併、引導使用者完成 Render／GitHub secrets 設定與 Manual Deploy。
+3a. **示範課程改為影片課**（使用者 2026-12-11 決定，覆蓋下方「不要重建示範課程」的舊規則）：3 支南臺 OCW 影片各建一門課，舊 3 門文字課封存，步驟見 `docs/demo-video-courses.md`。舊課封存後不需 backfill。
 4. GitHub Actions 實跑一次（YouTube 下載可能被擋，備案是直接下載網址或本機執行同一腳本）。
 
 教師學習盲點、自測等是先前提出的擴充建議，尚未實作；LINE、短影音流程排在主線之後。
 
 Claude 環境 `focusflow` 已放行：fastdl.mongodb.org（測試）、focusflow-uil8.onrender.com、Hugging Face 模型下載相關主機。本機 Whisper 需 `av<19`（已寫入 requirements）。
 
-**正式教師／學生帳號已建立，3 門示範課程也已建立、發布並指派。不要再把它們當作待辦，不要重建、重設密碼或重設配額。**
+**正式教師／學生帳號已建立，不要重建、重設密碼或重設配額。** 3 門文字示範課程已建立並發布，但使用者已決定改為影片課並封存舊課（見上方 3a）。
 
 使用者是零基礎，偏好繁體中文與具體操作說明。先前已授權實作、合併、免費部署及建立展示帳號／課程；已核准 Master UI 預設灰白風格。不要重複詢問已回答的選項。新的外部服務憑證只透過私密設定提供，費用以免費為主。
 
