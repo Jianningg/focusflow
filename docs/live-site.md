@@ -5,7 +5,6 @@
 - 健康檢查：<https://focusflow-uil8.onrender.com/health>
 - 程式碼：<https://github.com/Jianningg/focusflow>（目前為私人儲存庫；老師需有權限才能查看）
 - [展示 QR code（PNG）](../artifacts/focusflow-qr.png)／[列印用 SVG](../artifacts/focusflow-qr.svg)
-- [30 秒中文配音操作影片](../artifacts/focusflow-demo-v2.mp4)
 - [三角色操作指南](user-guide.md)／[既有網站更新方式](deployment.md#後續更新現有網站)
 - [正式站示範課程與範例問題](demo-courses.md)：展示學生已加入 3 門課，共 6 份原創文字教材。
 

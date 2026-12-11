@@ -26,6 +26,15 @@ export default function CourseManager({ data, refresh }) {
   useEffect(() => {
     loadStudents().catch((e) => setError(e.message));
   }, [id]);
+  // External transcription takes minutes; refresh while any video is pending.
+  const pending = data.videos.some((v) =>
+    ["queued", "processing"].includes(v.status),
+  );
+  useEffect(() => {
+    if (!pending) return;
+    const timer = setInterval(() => refresh().catch(() => {}), 15000);
+    return () => clearInterval(timer);
+  }, [pending, refresh]);
   async function run(fn, msg) {
     setError("");
     setSuccess("");
@@ -230,6 +239,49 @@ export default function CourseManager({ data, refresh }) {
               加入教材
             </button>
           </form>
+          <form
+            className="card app-panel"
+            onSubmit={(e) => {
+              e.preventDefault();
+              const form = e.currentTarget;
+              const f = Object.fromEntries(new FormData(form));
+              run(async () => {
+                const youtubeId = youtubeIdFrom(f.youtube);
+                if (!youtubeId) throw Error("請輸入 YouTube 網址或 11 位影片 ID");
+                await api(`/courses/${id}/videos`, {
+                  title: f.title,
+                  youtubeId,
+                  auto: true,
+                });
+                form.reset();
+              }, "已排入語音辨識，完成後會通知修課學生");
+            }}
+          >
+            <h2>
+              <Video size={20} className="icon" />
+              YouTube 自動逐字稿
+            </h2>
+            <p className="muted">
+              系統以 Whisper 產生含時間戳的逐字稿並建立語意檢索，通常需要數分鐘。
+            </p>
+            <label className="field">
+              影片標題
+              <input name="title" required maxLength={150} className="input" />
+            </label>
+            <label className="field">
+              YouTube 網址或影片 ID
+              <input
+                name="youtube"
+                required
+                placeholder="https://www.youtube.com/watch?v=…"
+                className="input"
+              />
+            </label>
+            <button className="btn btn-primary primary" disabled={busy}>
+              <Plus size={16} className="icon" />
+              開始處理
+            </button>
+          </form>
           <VideoUpload id={id} run={run} busy={busy} />
           <CourseTools data={data} refresh={refresh} run={run} busy={busy} />
         </div>
@@ -379,9 +431,14 @@ export default function CourseManager({ data, refresh }) {
                       {time(v.duration)} ·{" "}
                       {v.transcriptSource === "manual"
                         ? "人工逐字稿"
-                        : "課程影片"}
+                        : v.transcriptSource === "faster-whisper"
+                          ? "語音辨識逐字稿"
+                          : "課程影片"}
                     </small>
                     {v.error && <p className="error">{v.error}</p>}
+                    {v.status === "queued" && v.error && (
+                      <small>影片 ID：{v._id}</small>
+                    )}
                   </div>
                   <span className={"status " + v.status}>
                     {{
@@ -448,5 +505,14 @@ function VideoUpload({ id, run, busy }) {
         上傳並處理
       </button>
     </form>
+  );
+}
+function youtubeIdFrom(value = "") {
+  const text = value.trim();
+  if (/^[\w-]{11}$/.test(text)) return text;
+  return (
+    text.match(
+      /(?:youtu\.be\/|[?&]v=|\/(?:embed|shorts)\/)([\w-]{11})(?![\w-])/,
+    )?.[1] || ""
   );
 }
