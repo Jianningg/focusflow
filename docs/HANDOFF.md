@@ -1,22 +1,45 @@
 # FocusFlow 交接 — 2026-12-11（台北）
 
-## 接續起點（2026-12-11 更新）
+## 接續起點（2026-12-11 深夜更新）
 
-影片＋AI 主線已在分支 `claude/admiring-fermat-r5aej7` 實作（尚未合併、尚未部署）：Gemini embedding 語意檢索（前 15 段、S1～S15、只引用實際採用片段）、FAQ 相似快取（≥ 0.95，拒答不快取）、既有片段 backfill、YouTube 影片交給 GitHub Actions 跑 Whisper（claim／result、repository_dispatch、重試、逾時）。計畫與決策見本次對話；設定步驟見 `docs/deployment.md`「啟用影片＋AI 主線」。
+PR #9（影片＋AI 主線：embedding 語意檢索、S 編號引用、FAQ 相似快取、backfill、外部轉錄）**已合併並部署到正式站**；Render 已設 `GEMINI_API_KEY`、`PROCESSING_SECRET`、`EXTERNAL_PIPELINE=github`，GitHub repo 已設 `FOCUSFLOW_URL`、`PROCESSING_SECRET`。`/health` 顯示 Gemini configured_unverified。
+
+**GitHub Actions 轉錄失敗**：YouTube 對 GitHub 機房 IP 回 `Sign in to confirm you're not a bot`。使用者要求**全程線上完成**，不要在自己電腦跑。
+
+**新做法（已寫好、已 commit 到 `claude/admiring-fermat-r5aej7`，尚未開 PR／合併／部署）**：`EXTERNAL_PIPELINE=gemini` 時，網站自己請 Gemini 直接讀 YouTube 網址產生逐字稿（`backend/src/transcribe-gemini.js`，`fileData.fileUri`），不需下載。佇列在 server 內執行；建立影片、重試、啟動與每 60 秒的 `recoverExternalJobs()` 都會處理 queued 影片；重啟時中斷的 processing 影片標為 failed 可重試。`transcriptSource: "gemini-youtube"`。測試 76/76。
+
+**真實 Gemini 實測結果（本 session，金鑰經代理注入）**：
+- `gemini-2.5-flash` 對此金鑰已停用（404），預設改為 `gemini-3.5-flash`（ai-provider.js、providers.js、.env.example）。`gemini-3.5-flash-lite` 測試時常 503 high demand。
+- `batchEmbedContents` 在 `gemini-embedding-001` 與 `gemini-embedding-2` 都可用，768 維正常。
+- YouTube 線上轉錄可行：`m1b_UbUKcng` 約 75 秒產出 18 段、約 2000 字繁中逐字稿，全部向量化。模型回報的 duration 不可靠，程式取 max(duration, 最後一段 end)。時間戳為估計值，少數段落有缺漏。
+- 拒答正確（「怎麼煮牛肉麵？」→ 資料不足、無引用）。
+- **已修正（PR：Gemini 回答逾時）**：回答生成要 18～36 秒，原本 `ai-provider.js` 逾時 30 秒。現在逾時預設 90 秒，可用 `GEMINI_TIMEOUT_MS` 調整；逾時不再重試（避免使用者等 180 秒），回「Gemini 回答逾時，未扣除提問次數」；網路錯誤與 429／503 仍重試一次。新增選用的 `GEMINI_THINKING_LEVEL`（例如 `low`），有設才送 `thinkingConfig.thinkingLevel`。**thinkingLevel 能否降低延遲尚未實測**：該 session 的雲端環境沒有注入 Gemini 金鑰（API 回 API_KEY_INVALID），所以 Render 先不要設這個變數，等有金鑰的環境實測後再決定。新增 `backend/test/ai-provider.test.js`（5 個測試）與 `.github/workflows/test.yml`（PR 自動跑 `npm test`，因為雲端環境下載不到測試用 MongoDB）。
+
+**正式站資料現況**：用教師帳號建了 3 門**草稿**影片課（學生看不到），已加入展示學生，影片目前 queued：
+
+| 課程 | 課程 ID | 影片 ID | YouTube |
+|---|---|---|---|
+| 示範｜資料庫系統概觀 | 6b1c26831eea982bdddd5a54 | 6b1c26841eea982bdddd5a55 | m1b_UbUKcng |
+| 示範｜資料架構的發展 | 6b1c26851eea982bdddd5a56 | 6b1c26861eea982bdddd5a57 | jSlvVW8X6TE |
+| 示範｜SQL 資料庫語言 | 6b1c26871eea982bdddd5a58 | 6b1c26891eea982bdddd5a59 | jh3mm9RMSSI |
+
+舊 3 門文字課仍為已發布，**尚未封存**。使用者明確要求：**不要刪除任何東西**；舊課只封存（可還原），且等新課驗收通過後才做。
 
 下一個 session 依序做：
 
-1. **真實 Gemini 實測**：使用者已在 Claude 環境 `focusflow` 的 Network secrets 加 `generativelanguage.googleapis.com`／`x-goog-api-key`（新 session 才生效）。程式需 `GEMINI_API_KEY` 有值，給任意假值即可，代理會換成真金鑰。先呼叫 models list 確認 embedding 模型名稱（手冊寫 `gemini-embedding-2`，程式預設 `gemini-embedding-001`）、`outputDimensionality`、generateContent 的 `responseSchema` JSON 是否正常。
-2. **重製展示影片**（用 3a 的影片課錄）：使用者嫌舊 30 秒影片太差，已刪除（舊檔在 git 歷史）。新影片要求：展示新 AI 主線（教師貼 YouTube → 自動逐字稿 → 學生提問 → Gemini 引用回答 → 點引用跳時間點）；**不要生硬的合成配音**（改字幕或其他方式，先問使用者）；**節奏放慢、加游標與重點放大**。需真實 Gemini，建議在第 1 步通過後錄製。
-3. 推 PR、合併、引導使用者完成 Render／GitHub secrets 設定與 Manual Deploy。
-3a. **示範課程改為影片課**（使用者 2026-12-11 決定，覆蓋下方「不要重建示範課程」的舊規則）：3 支南臺 OCW 影片各建一門課，舊 3 門文字課封存，步驟見 `docs/demo-video-courses.md`。舊課封存後不需 backfill。
-4. GitHub Actions 實跑一次（YouTube 下載可能被擋，備案是直接下載網址或本機執行同一腳本）。
+1. ~~修回答逾時~~：已完成，見上方「已修正」。合併後 Render 不需新增變數（預設 90 秒）；部署仍需 Manual Deploy。
+2. 請使用者在 Render 把 `EXTERNAL_PIPELINE` 改為 `gemini` 並 Manual Deploy（autoDeploy off；Claude 無 Render 權限）。部署後啟動時會自動處理 3 支 queued 影片。
+3. 用教師帳號確認 3 支影片 completed，學生帳號用 Gemini 模式各問一題，確認語意檢索、引用、點引用跳時間點；結果寫入 `artifacts/` 證據檔。
+4. 通過後發布 3 門新課、封存（不刪）舊 3 門文字課，更新 `docs/demo-courses.md`、`docs/demo-video-courses.md`、`docs/acceptance.md`。
+5. 重製展示影片（用新影片課錄）：展示教師貼 YouTube → 自動逐字稿 → 學生提問 → Gemini 引用回答 → 點引用跳時間點；**不要生硬的合成配音**（先問使用者改字幕或其他方式）；**節奏放慢、加游標與重點放大**。
+
+帳號：教師／學生密碼在使用者的私密 CSV（`focusflow-accounts.csv`），新 session 需請使用者重新上傳，不要寫進 repo 或印出。不需要管理員帳號。Render 未設 `GITHUB_DISPATCH_TOKEN`；GitHub Actions 轉錄流程保留，但 YouTube 會擋。
 
 教師學習盲點、自測等是先前提出的擴充建議，尚未實作；LINE、短影音流程排在主線之後。
 
-Claude 環境 `focusflow` 已放行：fastdl.mongodb.org（測試）、focusflow-uil8.onrender.com、Hugging Face 模型下載相關主機。本機 Whisper 需 `av<19`（已寫入 requirements）。
+Claude 環境 `focusflow` 已放行：fastdl.mongodb.org（測試）、focusflow-uil8.onrender.com、Hugging Face 模型下載相關主機。本機 Whisper 需 `av<19`（已寫入 requirements）。Gemini 金鑰已設為此環境的 Network secret（`generativelanguage.googleapis.com`、`x-goog-api-key`），程式的 `GEMINI_API_KEY` 給任意假值即可。GitHub Actions 的 API 路徑被代理擋，看不到 run 紀錄，只能看正式站影片狀態。
 
-**正式教師／學生帳號已建立，不要重建、重設密碼或重設配額。** 3 門文字示範課程已建立並發布，但使用者已決定改為影片課並封存舊課（見上方 3a）。
+**正式教師／學生帳號已建立，不要重建、重設密碼或重設配額。** 3 門文字示範課程仍發布中，使用者已決定改為影片課並封存（不刪除）舊課，見上方第 4 步。
 
 使用者是零基礎，偏好繁體中文與具體操作說明。先前已授權實作、合併、免費部署及建立展示帳號／課程；已核准 Master UI 預設灰白風格。不要重複詢問已回答的選項。新的外部服務憑證只透過私密設定提供，費用以免費為主。
 
