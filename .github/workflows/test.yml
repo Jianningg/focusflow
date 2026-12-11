@@ -17,4 +17,6 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci
+      # http.test.js checks that the server serves the built client.
+      - run: npm run build
       - run: npm test
