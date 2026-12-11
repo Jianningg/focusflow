@@ -8,11 +8,21 @@ export default function CourseManager({ data, refresh }) {
     [error, setError] = useState(""),
     [success, setSuccess] = useState(""),
     [busy, setBusy] = useState(false),
-    [students, setStudents] = useState([]),
+    [students, setStudents] = useState(null),
+    [rosterError, setRosterError] = useState(""),
     [source, setSource] = useState("manual"),
     [importResult, IR] = useState(null);
-  const loadStudents = () =>
-    api(`/courses/${id}/enrollments`).then((d) => setStudents(d.students));
+  const loadStudents = async () => {
+    setRosterError("");
+    setStudents(null);
+    try {
+      const data = await api(`/courses/${id}/enrollments`);
+      setStudents(data.students);
+    } catch (error) {
+      setRosterError(error.message);
+      throw error;
+    }
+  };
   useEffect(() => {
     loadStudents().catch((e) => setError(e.message));
   }, [id]);
@@ -51,10 +61,56 @@ export default function CourseManager({ data, refresh }) {
   return (
     <div className="management">
       <Alert error={error} success={success} />
+      <section
+        className="card setup-guide"
+        aria-labelledby="course-setup-title"
+      >
+        <div className="card-header">
+          <h2 className="card-title" id="course-setup-title">
+            完成課程設定
+          </h2>
+          <p className="card-description">加入教材、指派學生，最後發布課程。</p>
+        </div>
+        <ol className="setup-steps">
+          <li>
+            <span className="badge">1</span>
+            <b>加入教材</b>
+            <span>
+              {data.videos.length
+                ? `已有 ${data.videos.length} 份教材`
+                : "尚未加入教材"}
+            </span>
+          </li>
+          <li>
+            <span className="badge">2</span>
+            <b>指派學生</b>
+            <span>
+              {rosterError
+                ? "名單讀取失敗"
+                : students === null
+                  ? "正在讀取名單…"
+                  : students.filter((student) => student.active).length
+                    ? `已指派 ${students.filter((student) => student.active).length} 位學生`
+                    : "尚未指派學生"}
+            </span>
+          </li>
+          <li>
+            <span className="badge">3</span>
+            <b>發布課程</b>
+            <span>
+              {data.course.status === "published"
+                ? "已發布"
+                : data.course.status === "archived"
+                  ? "已封存"
+                  : "目前為草稿"}
+            </span>
+          </li>
+        </ol>
+      </section>
       <div className="manage-columns">
         <div>
           <form
-            className="panel"
+            className="card app-panel"
             onSubmit={(e) => {
               e.preventDefault();
               const f = Object.fromEntries(new FormData(e.currentTarget));
@@ -62,33 +118,43 @@ export default function CourseManager({ data, refresh }) {
             }}
           >
             <h2>課程設定</h2>
-            <label>
+            <label className="field">
               課程名稱
-              <input name="title" defaultValue={data.course.title} required />
+              <input
+                name="title"
+                defaultValue={data.course.title}
+                required
+                className="input"
+              />
             </label>
-            <label>
+            <label className="field">
               課程說明
               <textarea
                 name="description"
                 defaultValue={data.course.description}
                 rows={3}
+                className="input"
               />
             </label>
-            <label>
+            <label className="field">
               發布狀態
-              <select name="status" defaultValue={data.course.status}>
+              <select
+                name="status"
+                defaultValue={data.course.status}
+                className="select"
+              >
                 <option value="draft">草稿</option>
                 <option value="published">已發布</option>
                 <option value="archived">已封存</option>
               </select>
             </label>
             <p className="microcopy">只有已發布課程會出現在學生的課程清單。</p>
-            <button className="primary" disabled={busy}>
+            <button className="btn btn-primary primary" disabled={busy}>
               儲存設定
             </button>
           </form>
           <form
-            className="panel"
+            className="card app-panel"
             onSubmit={(e) => {
               e.preventDefault();
               const form = e.currentTarget;
@@ -99,7 +165,11 @@ export default function CourseManager({ data, refresh }) {
                 await api(`/courses/${id}/videos`, {
                   title: f.title,
                   duration: Number(f.duration),
-                  ...(f.youtubeId ? { youtubeId: f.youtubeId } : {}),
+                  ...(f.youtubeId
+                    ? {
+                        youtubeId: f.youtubeId,
+                      }
+                    : {}),
                   segments,
                 });
                 form.reset();
@@ -107,18 +177,18 @@ export default function CourseManager({ data, refresh }) {
             }}
           >
             <h2>
-              <Video size={20} />
+              <Video size={20} className="icon" />
               新增教材
             </h2>
             <p className="muted">
               人工逐字稿可以直接檢索，不會標記為語音辨識成果。
             </p>
-            <label>
+            <label className="field">
               影片標題
-              <input name="title" required maxLength={150} />
+              <input name="title" required maxLength={150} className="input" />
             </label>
             <div className="form-row">
-              <label>
+              <label className="field">
                 片長（秒）
                 <input
                   name="duration"
@@ -126,18 +196,20 @@ export default function CourseManager({ data, refresh }) {
                   min={1}
                   max={86400}
                   required
+                  className="input"
                 />
               </label>
-              <label>
+              <label className="field">
                 YouTube 影片 ID（選填）
                 <input
                   name="youtubeId"
                   placeholder="11 位影片 ID"
                   pattern="[a-zA-Z0-9_-]{11}"
+                  className="input"
                 />
               </label>
             </div>
-            <label>
+            <label className="field">
               時間戳逐字稿
               <textarea
                 name="transcript"
@@ -146,14 +218,15 @@ export default function CourseManager({ data, refresh }) {
                 placeholder={
                   "0 | 15 | 第一段逐字稿內容\n15 | 30 | 第二段逐字稿內容"
                 }
+                className="input"
               />
             </label>
             <p className="microcopy">
               每行一段：開始秒數 | 結束秒數 |
               原文。未提供影片來源時，教材可供檢索，無法播放影片。
             </p>
-            <button className="primary" disabled={busy}>
-              <Plus size={16} />
+            <button className="btn btn-primary primary" disabled={busy}>
+              <Plus size={16} className="icon" />
               加入教材
             </button>
           </form>
@@ -161,9 +234,9 @@ export default function CourseManager({ data, refresh }) {
           <CourseTools data={data} refresh={refresh} run={run} busy={busy} />
         </div>
         <div>
-          <section className="panel">
+          <section className="card app-panel">
             <h2>
-              <Users size={20} />
+              <Users size={20} className="icon" />
               修課名單
             </h2>
             <form
@@ -178,17 +251,18 @@ export default function CourseManager({ data, refresh }) {
                 }, "學生已加入課程");
               }}
             >
-              <label>
+              <label className="field">
                 學生完整 Email
                 <input
                   name="email"
                   type="email"
                   placeholder="student@example.com"
                   required
+                  className="input"
                 />
               </label>
-              <button className="primary" disabled={busy}>
-                <Plus size={16} />
+              <button className="btn btn-primary primary" disabled={busy}>
+                <Plus size={16} className="icon" />
                 加入學生
               </button>
             </form>
@@ -199,12 +273,16 @@ export default function CourseManager({ data, refresh }) {
                   e.preventDefault();
                   const csv = new FormData(e.currentTarget).get("csv");
                   run(async () => {
-                    IR(await api(`/courses/${id}/enrollments/import`, { csv }));
+                    IR(
+                      await api(`/courses/${id}/enrollments/import`, {
+                        csv,
+                      }),
+                    );
                     await loadStudents();
                   }, "CSV 匯入完成");
                 }}
               >
-                <label>
+                <label className="field">
                   CSV 內容（最多 200 列）
                   <textarea
                     name="csv"
@@ -213,9 +291,10 @@ export default function CourseManager({ data, refresh }) {
                     placeholder={
                       "姓名,Email,學號\n陳同學,student@example.com,11460001"
                     }
+                    className="input"
                   />
                 </label>
-                <button className="text-button" disabled={busy}>
+                <button className="btn btn-quiet text-button" disabled={busy}>
                   檢查並匯入名單
                 </button>
               </form>
@@ -234,7 +313,24 @@ export default function CourseManager({ data, refresh }) {
               )}
             </details>
             <div className="student-list">
-              {students.length ? (
+              {rosterError ? (
+                <div className="alert alert-danger" role="alert">
+                  <div className="alert-body">
+                    <p className="alert-title">名單讀取失敗</p>
+                    <p className="alert-description">{rosterError}</p>
+                  </div>
+                  <button
+                    className="btn"
+                    type="button"
+                    disabled={busy}
+                    onClick={() => run(loadStudents)}
+                  >
+                    重新讀取名單
+                  </button>
+                </div>
+              ) : students === null ? (
+                <p role="status">正在讀取名單…</p>
+              ) : students.length ? (
                 students.map((s) => (
                   <div className="student-row" key={s.id}>
                     <span className="avatar">{s.name?.[0] || "學"}</span>
@@ -244,7 +340,7 @@ export default function CourseManager({ data, refresh }) {
                     </div>
                     {s.active ? (
                       <button
-                        className="danger-link"
+                        className="btn btn-quiet danger-link"
                         disabled={busy}
                         onClick={() =>
                           run(async () => {
@@ -269,9 +365,9 @@ export default function CourseManager({ data, refresh }) {
               )}
             </div>
           </section>
-          <section className="panel">
+          <section className="card app-panel">
             <h2>
-              <FileText size={20} />
+              <FileText size={20} className="icon" />
               教材處理狀態
             </h2>
             {data.videos.length ? (
@@ -304,8 +400,9 @@ export default function CourseManager({ data, refresh }) {
                           "已重試處理",
                         )
                       }
+                      className="btn btn-quiet"
                     >
-                      <RefreshCw size={16} />
+                      <RefreshCw size={16} className="icon" />
                     </button>
                   )}
                 </div>
@@ -322,7 +419,7 @@ export default function CourseManager({ data, refresh }) {
 function VideoUpload({ id, run, busy }) {
   return (
     <form
-      className="panel"
+      className="card app-panel"
       onSubmit={(e) => {
         e.preventDefault();
         const form = e.currentTarget;
@@ -333,7 +430,7 @@ function VideoUpload({ id, run, busy }) {
       }}
     >
       <h2>本機影片上傳</h2>
-      <label>
+      <label className="field">
         影片檔案（最多 10 檔，每檔 500 MB）
         <input
           name="videos"
@@ -341,12 +438,13 @@ function VideoUpload({ id, run, busy }) {
           accept="video/mp4,video/webm"
           multiple
           required
+          className="input"
         />
       </label>
       <p className="microcopy">
         需要後端語音辨識處理服務；若尚未設定，系統會明確回報不可用，上傳不代表已完成索引。
       </p>
-      <button className="primary" disabled={busy}>
+      <button className="btn btn-primary primary" disabled={busy}>
         上傳並處理
       </button>
     </form>

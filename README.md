@@ -9,6 +9,8 @@ React + Express + MongoDB 課程學習系統。功能依據為 `Doc/四技第115
 - [30 秒實際操作影片](artifacts/focusflow-demo-v2.mp4)：學生課程 → 原文提問 → 引用跳轉 → 教師總覽。
 - [課程問答畫面](artifacts/course-answer.png)
 - [逐項驗收與未完成項目](docs/acceptance.md)
+- [灰白管理介面](artifacts/master-ui-admin.png)／[手機版](artifacts/master-ui-admin-mobile.png)
+- [正式站教師／學生代建狀態](docs/provision-users.md)
 - [免費上線步驟：GitHub＋Render Free＋Atlas Free](docs/deployment.md)
 
 核心實作可在本機重現，使用者已完成 Render 免費部署並確認管理員可登入。代理端的公開 HTTP 驗收仍待雲端出網設定套用；**外部 AI／LINE／YouTube／SMTP 與語音模型尚未做真實服務驗收**。影片使用自製教材與人工逐字稿，回答清楚標示「課程片段檢索，未使用生成式 AI」。不以原文檢索冒充 Gemini 或向量搜尋。詳見上線說明中的驗收範圍。
@@ -71,7 +73,7 @@ node scripts/demo.mjs
 npm audit --omit=dev
 ```
 
-`npm test` 自動啟動隔離真實MongoDB。E2E／錄影指令需先啟動demo服務；錄影使用系統Chromium和FFmpeg（可設定CHROMIUM_PATH／FFMPEG_PATH），會使用一次示範學生每日提問額度。MP4由真實瀏覽器錄影後製，固定30秒、1080p，含中文合成配音、繁體字幕與腳本原創底樂，未偽造服務回應。檢查記錄在 `artifacts/*evidence.json`。
+`npm test` 自動啟動隔離真實MongoDB。`node scripts/onboarding-e2e.mjs` 另驗證灰白介面的管理員建帳／搜尋／篩選與教師、學生首次使用流程（僅本機，不代表正式站已建立帳號）。E2E／錄影指令需先啟動demo服務；錄影使用系統Chromium和FFmpeg（可設定CHROMIUM_PATH／FFMPEG_PATH），會使用一次示範學生每日提問額度。MP4由真實瀏覽器錄影後製，固定30秒、1080p，含中文合成配音、繁體字幕與腳本原創底樂，未偽造服務回應。檢查記錄在 `artifacts/*evidence.json`。
 
 API主要入口 `/api/v1`，健康檢查 `/health` 會分辨「尚未設定」與「設定但未驗證」；設定存在不代表外部服務已可用。
 

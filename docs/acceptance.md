@@ -57,3 +57,13 @@ Gemini、LINE、YouTube、SMTP尚無可用服務設定；Faster-Whisper模型尚
 使用者改以免費方案優先。新增非 root 的 production Docker 映像與 `render.yaml`（`plan: free`，無付費磁碟）；正式啟動建立明確指定的初始管理員、拒絕已知公開示範帳號，並固定資料庫名稱。免費環境禁止啟用依賴本機影片檔的 Whisper。
 
 `node scripts/deployment-smoke.mjs` 在 512 MiB 容器限制、隔離真實 MongoDB 下通過：正式健康檢查、前端／管理員入口、三角色登入與授權、人工逐字稿原文檢索與來源、停用影片上傳；丟棄並重建應用容器後，原管理員密碼、JWT session、課程、修課、對話及私有頭像保留。證據為 `artifacts/deployment-evidence.json`。這份本機證據不代表 Atlas 備份、Render 實機或公開 HTTPS 已驗收。其後使用者完成平台設定並確認部署及管理員登入；代理端與完整線上驗收範圍另記於 docs/live-site.md。操作步驟見 `docs/deployment.md`。
+
+## 2026-12-11 灰白 UI 與帳號流程
+
+使用者選擇 Master UI 預設灰白風格並核准設計。採固定 `@master/ui@2.4.0` 的 standalone CSS 與原生控制項；管理員使用者名單／表單優先、支援搜尋與角色篩選，服務及公告使用原生展開區塊。教師與學生的空白課程依角色提供下一步提示，手機版可正常操作。設計及實作計畫在 `docs/superpowers/`。
+
+本機 Node 測試增至 56 項（含安全代建工具），Python 3 項，既有三角色 E2E、3 項新增 onboarding 場景與 2 項載入／失敗／重試回歸通過；正式站代建仍需套用出網設定與安全管理員綁定，不能將本機測試產生的帳號說成正式站帳號。Master UI 契約檢查為 0 errors；仍有40 項既有相容樣式的 material-override／hand-made-material 警告。這些舊規則被置於較低層的 legacy layer，尚未宣稱所有舊頁都完成嚴格的 Master UI 元件遷移。
+
+新版影片重新實錄灰白介面的原文提問、引用跳轉及教師教材狀態，保留中文合成配音與繁體字幕。實檔驗證為 30.000 秒、1920×1080、立體聲，音量非靜音且未削波；`artifacts/master-ui-video-contact.png` 提供分鏡檢視。這些都是本機驗收，Render 尚需手動部署新應用版本。
+
+獨立審查指出課程載入失敗仍顯示空白課程、名單讀取失敗持續顯示等待的問題；已透過兩項先失敗再通過的瀏覽器案例修正，並提供實際重試。決策及保留項目詳見 `docs/superpowers/reviews/2026-12-11-master-ui.md`。

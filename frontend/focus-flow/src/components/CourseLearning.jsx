@@ -100,7 +100,10 @@ export default function CourseLearning({ id, user, onBack, onChanged }) {
     };
   }, [selected?._id]);
   useEffect(() => {
-    endRef.current?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    endRef.current?.scrollIntoView({
+      behavior: "smooth",
+      block: "nearest",
+    });
   }, [messages, asking]);
   useEffect(() => {
     if (player.current && media) player.current.currentTime = seek;
@@ -108,7 +111,9 @@ export default function CourseLearning({ id, user, onBack, onChanged }) {
   async function saveProgress(position) {
     if (!selected) return;
     try {
-      const d = await api(`/videos/${selected._id}/progress`, { position });
+      const d = await api(`/videos/${selected._id}/progress`, {
+        position,
+      });
       setData((current) => ({
         ...current,
         progress: [
@@ -146,9 +151,10 @@ export default function CourseLearning({ id, user, onBack, onChanged }) {
     }
     if (video.youtubeId && youtube.current)
       youtube.current.src = `https://www.youtube-nocookie.com/embed/${video.youtubeId}?start=${Math.floor(c.start)}&autoplay=1`;
-    document
-      .getElementById("course-player")
-      ?.scrollIntoView({ behavior: "smooth", block: "center" });
+    document.getElementById("course-player")?.scrollIntoView({
+      behavior: "smooth",
+      block: "center",
+    });
   }
   const pendingQuestion = useRef(null);
   async function ask(e) {
@@ -162,13 +168,20 @@ export default function CourseLearning({ id, user, onBack, onChanged }) {
       conversationId,
     });
     if (pendingQuestion.current?.fingerprint !== fingerprint)
-      pendingQuestion.current = { fingerprint, requestId: crypto.randomUUID() };
+      pendingQuestion.current = {
+        fingerprint,
+        requestId: crypto.randomUUID(),
+      };
     try {
       const d = await api(`/courses/${id}/questions`, {
         question: question.trim(),
         requestId: pendingQuestion.current.requestId,
         mode,
-        ...(conversationId ? { conversationId } : {}),
+        ...(conversationId
+          ? {
+              conversationId,
+            }
+          : {}),
       });
       pendingQuestion.current = null;
       setMessages((m) => [...m, d.message]);
@@ -178,7 +191,10 @@ export default function CourseLearning({ id, user, onBack, onChanged }) {
           c.some((t) => t._id === d.message.conversationId)
             ? c
             : [
-                { _id: d.message.conversationId, title: d.message.question },
+                {
+                  _id: d.message.conversationId,
+                  title: d.message.question,
+                },
                 ...c,
               ],
         );
@@ -196,8 +212,8 @@ export default function CourseLearning({ id, user, onBack, onChanged }) {
   const completed = (data.progress || []).filter((p) => p.completed).length;
   return (
     <>
-      <button className="backlink" onClick={onBack}>
-        <ArrowLeft size={15} />
+      <button className="btn btn-quiet backlink" onClick={onBack}>
+        <ArrowLeft size={15} className="icon" />
         返回課程
       </button>
       <div className="courseheading">
@@ -208,27 +224,31 @@ export default function CourseLearning({ id, user, onBack, onChanged }) {
         </div>
         <span className="pill">
           {
-            { published: "已發布", draft: "草稿", archived: "已封存" }[
-              data.course.status
-            ]
+            {
+              published: "已發布",
+              draft: "草稿",
+              archived: "已封存",
+            }[data.course.status]
           }
         </span>
       </div>
       <Alert error={error} />
       {staff && (
-        <div className="tabs">
+        <div className="course-tabs">
           <button
-            className={tab === "learn" ? "selected" : ""}
+            className={"btn btn-quiet " + (tab === "learn" ? "selected" : "")}
+            aria-pressed={tab === "learn"}
             onClick={() => setTab("learn")}
           >
-            <Play size={15} />
+            <Play size={15} className="icon" />
             課程預覽
           </button>
           <button
-            className={tab === "manage" ? "selected" : ""}
+            className={"btn btn-quiet " + (tab === "manage" ? "selected" : "")}
+            aria-pressed={tab === "manage"}
             onClick={() => setTab("manage")}
           >
-            <Settings size={15} />
+            <Settings size={15} className="icon" />
             教材與名單管理
           </button>
         </div>
@@ -244,7 +264,7 @@ export default function CourseLearning({ id, user, onBack, onChanged }) {
       ) : (
         <div className="learning-grid">
           <section className="lesson-column">
-            <div className="player-shell" id="course-player">
+            <div className="ff-player-shell" id="course-player">
               {selected ? (
                 <>
                   {selected.youtubeId ? (
@@ -268,17 +288,17 @@ export default function CourseLearning({ id, user, onBack, onChanged }) {
                       aria-label={selected.title}
                     />
                   ) : (
-                    <div className="player-placeholder">
-                      <Video size={36} />
+                    <div className="ff-player-placeholder">
+                      <Video size={36} className="icon" />
                       <b>
                         {mediaError ? "影片暫時無法播放" : "正在載入課程影片…"}
                       </b>
                       <span>{mediaError || "以安全連線取得授權教材"}</span>
                     </div>
                   )}
-                  <div className="player-caption">
+                  <div className="ff-player-caption">
                     <span>
-                      <Play size={12} />
+                      <Play size={12} className="icon" />
                       {selected.title}
                     </span>
                     <span>
@@ -287,8 +307,8 @@ export default function CourseLearning({ id, user, onBack, onChanged }) {
                   </div>
                 </>
               ) : (
-                <div className="player-placeholder">
-                  <Video size={40} />
+                <div className="ff-player-placeholder">
+                  <Video size={40} className="icon" />
                   <b>課程尚無影片</b>
                   <span>教師新增教材後即可開始學習。</span>
                 </div>
@@ -296,15 +316,15 @@ export default function CourseLearning({ id, user, onBack, onChanged }) {
             </div>
             {lastCitation && (
               <div className="seek-notice" role="status">
-                <Check size={14} />
+                <Check size={14} className="icon" />
                 已跳至來源 {time(lastCitation.start)}{" "}
                 <span>「{lastCitation.text}」</span>
               </div>
             )}
-            <div className="playlist panel">
+            <div className="playlist card app-panel">
               <div className="sectionheading">
                 <h3>
-                  <BookOpen size={17} />
+                  <BookOpen size={17} className="icon" />
                   課程內容
                 </h3>
                 <span>
@@ -316,8 +336,9 @@ export default function CourseLearning({ id, user, onBack, onChanged }) {
                   {data.videos.map((v, i) => (
                     <button
                       className={
-                        "lesson-item " +
-                        (selected?._id === v._id ? "selected" : "")
+                        "btn btn-quiet " +
+                        ("lesson-item " +
+                          (selected?._id === v._id ? "selected" : ""))
                       }
                       key={v._id}
                       onClick={() => {
@@ -330,7 +351,7 @@ export default function CourseLearning({ id, user, onBack, onChanged }) {
                         {(data.progress || []).find(
                           (p) => p.video === v._id && p.completed,
                         ) ? (
-                          <Check size={16} />
+                          <Check size={16} className="icon" />
                         ) : (
                           String(i + 1).padStart(2, "0")
                         )}
@@ -347,7 +368,7 @@ export default function CourseLearning({ id, user, onBack, onChanged }) {
                           }[v.status] || v.status}
                         </small>
                       </span>
-                      <Play size={15} />
+                      <Play size={15} className="icon" />
                     </button>
                   ))}
                 </div>
@@ -359,7 +380,7 @@ export default function CourseLearning({ id, user, onBack, onChanged }) {
               </p>
             </div>
             <div className="learning-note">
-              <Clock size={18} />
+              <Clock size={18} className="icon" />
               <div>
                 <b>讓學習跟著你的節奏</b>
                 <p>
@@ -371,7 +392,7 @@ export default function CourseLearning({ id, user, onBack, onChanged }) {
           <section className="chat-panel">
             <div className="chat-header">
               <span className="chat-icon">
-                <Sparkles size={20} />
+                <Sparkles size={20} className="icon" />
               </span>
               <div>
                 <h2>課程學習助教</h2>
@@ -388,6 +409,7 @@ export default function CourseLearning({ id, user, onBack, onChanged }) {
                 aria-label="對話記錄"
                 value={conversationId}
                 onChange={(e) => setConversationId(e.target.value)}
+                className="select"
               >
                 <option value="">新對話</option>
                 {conversations.map((c) => (
@@ -401,6 +423,7 @@ export default function CourseLearning({ id, user, onBack, onChanged }) {
                   setConversationId("");
                   setQuestion("");
                 }}
+                className="btn btn-quiet"
               >
                 ＋ 新對話
               </button>
@@ -411,16 +434,19 @@ export default function CourseLearning({ id, user, onBack, onChanged }) {
               ).length && (
                 <div className="chat-welcome">
                   <div className="welcome-icon">
-                    <Sparkles size={28} />
+                    <Sparkles size={28} className="icon" />
                   </div>
                   <h3>從一個好問題開始。</h3>
                   <p>
                     搜尋本課程教材原文，搭配影片時間引用，找到理解的下一步。
                   </p>
                   <small>試著用完整概念提問，例如：</small>
-                  <button onClick={() => setQuestion("什麼是資料正規化？")}>
+                  <button
+                    onClick={() => setQuestion("什麼是資料正規化？")}
+                    className="btn btn-quiet"
+                  >
                     什麼是資料正規化？
-                    <ChevronRight size={14} />
+                    <ChevronRight size={14} className="icon" />
                   </button>
                 </div>
               )}
@@ -433,23 +459,26 @@ export default function CourseLearning({ id, user, onBack, onChanged }) {
                     <div className="question-bubble">{m.question}</div>
                     <div className="answer-bubble">
                       <span className="answer-label">
-                        <Sparkles size={13} />
+                        <Sparkles size={13} className="icon" />
                         {m.mode === "extractive" ? "教材原文檢索" : "課程回答"}
                       </span>
                       <p>{m.answer}</p>
                       {m.citations?.map((c, j) => (
                         <button
                           key={j}
-                          className="citation"
+                          className="btn btn-quiet citation"
                           onClick={() => citation(c)}
                         >
-                          <span className="citation-time">
-                            <Play size={12} />
+                          <span className="ff-citation-time">
+                            <Play size={12} className="icon" />
                             {time(c.start)}
                             {c.end ? `–${time(c.end)}` : ""}
                           </span>
                           <span>{c.title || "回到來源影片"}</span>
-                          <ArrowLeft className="citation-arrow" size={14} />
+                          <ArrowLeft
+                            className="icon ff-citation-arrow"
+                            size={14}
+                          />
                         </button>
                       ))}
                     </div>
@@ -461,7 +490,7 @@ export default function CourseLearning({ id, user, onBack, onChanged }) {
               <div ref={endRef} />
             </div>
             <form className="composer" onSubmit={ask}>
-              <label className="sr-only" htmlFor="question">
+              <label className="field sr-only" htmlFor="question">
                 課程提問
               </label>
               <div className="question-input">
@@ -482,16 +511,17 @@ export default function CourseLearning({ id, user, onBack, onChanged }) {
                       e.currentTarget.form.requestSubmit();
                     }
                   }}
+                  className="input"
                 />
                 <button
-                  className="send"
+                  className="btn btn-quiet send"
                   aria-label="送出問題"
                   disabled={asking || !question.trim()}
                 >
-                  <Send size={18} />
+                  <Send size={18} className="icon" />
                 </button>
               </div>
-              <div className="composer-meta">
+              <div className="ff-composer-meta">
                 <span>
                   {remaining !== null
                     ? `今日剩餘 ${remaining} 次`
@@ -501,11 +531,12 @@ export default function CourseLearning({ id, user, onBack, onChanged }) {
               </div>
               <details className="mode-details">
                 <summary>回答模式與服務說明</summary>
-                <label>
+                <label className="field">
                   選擇回答模式
                   <select
                     value={mode}
                     onChange={(e) => setMode(e.target.value)}
+                    className="select"
                   >
                     <option value="extractive">課程片段檢索（原文）</option>
                     <option value="gemini">生成式 AI（需設定 Gemini）</option>
