@@ -91,10 +91,6 @@ node scripts/demo.mjs
 
 | 產出 | 內容 |
 |---|---|
-| `artifacts/focusflow-demo-v2.mp4` | 30 秒、1080p、中文合成旁白與繁體字幕 |
-| `artifacts/focusflow-demo.mp4` | 同一新版的相容檔名 |
-| `artifacts/focusflow-demo-v2.zh-TW.srt` | 字幕檔 |
-| `artifacts/video-v2-evidence.json` | 影片格式與驗證資料 |
 | `.local/video-v2/` | 忽略的原始錄影、模型、音訊及中間檔 |
 
 分鏡／旁白在 [demo-storyboard.json](demo-storyboard.json)，授權見 [voice-notice.md](third-party/voice-notice.md)。影片展示的是本機人工逐字稿原文檢索，不作為正式站完整驗收或外部生成式服務的證據。

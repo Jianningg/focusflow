@@ -32,3 +32,18 @@ services:
         sync: false
       - key: ADMIN_NAME
         value: 系統管理員
+      # Video + AI mainline. Secrets are entered in the Render dashboard.
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: GEMINI_EMBEDDING_MODEL
+        value: gemini-embedding-001
+      - key: EMBEDDING_DIMENSIONS
+        value: '768'
+      - key: EXTERNAL_PIPELINE
+        value: github
+      - key: PROCESSING_SECRET
+        sync: false
+      - key: GITHUB_DISPATCH_TOKEN
+        sync: false
+      - key: GITHUB_REPOSITORY
+        value: Jianningg/focusflow
