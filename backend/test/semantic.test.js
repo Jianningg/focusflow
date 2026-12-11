@@ -16,8 +16,9 @@ const CONCEPTS = [/主鍵|primary key/gi, /正規化/g, /API|401|403/g];
 function fakeVector(text) {
   return [...CONCEPTS.map((r) => (text.match(r) || []).length), 0.05];
 }
-const calls = { embed: [], generate: [], dispatch: [] };
+const calls = { embed: [], generate: [], dispatch: [], transcribe: [] };
 let generateReply = null;
+let transcribeReply = null;
 const realFetch = global.fetch;
 function installFakes() {
   global.fetch = async (url, options = {}) => {
@@ -33,6 +34,19 @@ function installFakes() {
     }
     if (href.includes(":generateContent")) {
       const body = JSON.parse(options.body);
+      const media = body.contents[0].parts[0].fileData;
+      if (media) {
+        calls.transcribe.push({ url: href, body });
+        if (transcribeReply instanceof Response) return transcribeReply;
+        return Response.json({
+          candidates: [
+            {
+              content: { parts: [{ text: JSON.stringify(transcribeReply) }] },
+              finishReason: "STOP",
+            },
+          ],
+        });
+      }
       calls.generate.push(body);
       const input = JSON.parse(body.contents[0].parts[0].text);
       return Response.json({
@@ -81,6 +95,7 @@ const ENV = {
   EXTERNAL_PIPELINE: "github",
   GITHUB_DISPATCH_TOKEN: "test-token",
   GITHUB_REPOSITORY: "owner/repo",
+  GEMINI_RETRY_MS: "0",
 };
 const saved = {};
 
@@ -137,6 +152,14 @@ beforeEach(() => {
   calls.embed = [];
   calls.generate = [];
   calls.dispatch = [];
+  calls.transcribe = [];
+  transcribeReply = {
+    duration: 50,
+    segments: [
+      { start: 2, end: 20, text: "主鍵可以唯一識別資料表中的每一列。" },
+      { start: 20, end: 60, text: "正規化可以減少重複資料。" },
+    ],
+  };
   generateReply = (input) => ({
     sufficient: true,
     answer: "主鍵唯一識別每一列 [S1]",
@@ -171,9 +194,30 @@ test("embedTexts reports an unavailable provider as 503", async () => {
 test("cosine and semanticRetrieve rank only the requested videos by similarity", async () => {
   assert.ok(Math.abs(cosine([1, 0], [1, 0]) - 1) < 1e-9);
   const [a, b, c] = await Segment.create([
-    { course: "x", video: "v1", start: 0, end: 5, text: "主鍵", embedding: [1, 0, 0, 0] },
-    { course: "x", video: "v1", start: 5, end: 9, text: "正規化", embedding: [0, 1, 0, 0] },
-    { course: "y", video: "v2", start: 0, end: 5, text: "主鍵 other", embedding: [1, 0, 0, 0] },
+    {
+      course: "x",
+      video: "v1",
+      start: 0,
+      end: 5,
+      text: "主鍵",
+      embedding: [1, 0, 0, 0],
+    },
+    {
+      course: "x",
+      video: "v1",
+      start: 5,
+      end: 9,
+      text: "正規化",
+      embedding: [0, 1, 0, 0],
+    },
+    {
+      course: "y",
+      video: "v2",
+      start: 0,
+      end: 5,
+      text: "主鍵 other",
+      embedding: [1, 0, 0, 0],
+    },
   ]);
   const hits = await semanticRetrieve([0.9, 0.1, 0, 0], ["v1"], 15);
   assert.deepEqual(
@@ -214,7 +258,11 @@ test("gemini answers retrieve semantically, number sources S1.. and cite only us
   generateReply = (input) => {
     assert.equal(input.sources[0].id, "S1");
     assert.match(input.sources[0].text, /主鍵/);
-    return { sufficient: true, answer: "主鍵用來唯一識別每一列 [S1]", used: [1, 99] };
+    return {
+      sufficient: true,
+      answer: "主鍵用來唯一識別每一列 [S1]",
+      used: [1, 99],
+    };
   };
   const r = await req(`/courses/${course._id}/questions`, {
     question: "什麼是主鍵？",
@@ -227,10 +275,7 @@ test("gemini answers retrieve semantically, number sources S1.. and cite only us
   assert.equal(r.message.citations.length, 1);
   assert.match(r.message.citations[0].text, /主鍵/);
   assert.equal(r.message.citations[0].start, 0);
-  assert.equal(
-    calls.embed.at(-1).requests[0].taskType,
-    "RETRIEVAL_QUERY",
-  );
+  assert.equal(calls.embed.at(-1).requests[0].taskType, "RETRIEVAL_QUERY");
 });
 
 test("a highly similar question reuses the FAQ answer without calling the model", async () => {
@@ -274,15 +319,24 @@ test("backfill embeds only segments that are missing vectors", async () => {
     text: "舊的主鍵說明",
   });
   assert.equal(
-    (await req(`/courses/${course._id}/embeddings/backfill`, {}, student)).status,
+    (await req(`/courses/${course._id}/embeddings/backfill`, {}, student))
+      .status,
     403,
   );
-  const r = await req(`/courses/${course._id}/embeddings/backfill`, {}, teacher);
+  const r = await req(
+    `/courses/${course._id}/embeddings/backfill`,
+    {},
+    teacher,
+  );
   assert.equal(r.status, 200);
   assert.equal(r.updated, 1);
   assert.equal(calls.embed.length, 1);
   assert.equal(calls.embed[0].requests.length, 1);
-  const again = await req(`/courses/${course._id}/embeddings/backfill`, {}, teacher);
+  const again = await req(
+    `/courses/${course._id}/embeddings/backfill`,
+    {},
+    teacher,
+  );
   assert.equal(again.updated, 0);
 });
 
@@ -385,4 +439,122 @@ test("failed external videos can be retried and stale processing jobs time out",
   const after = await Video.findById(stale._id);
   assert.equal(after.status, "failed");
   assert.match(after.error, /逾時/);
+});
+
+async function waitForVideo(
+  id,
+  done = (v) => !["queued", "processing"].includes(v.status),
+) {
+  for (let i = 0; i < 100; i++) {
+    const v = await Video.findById(id).lean();
+    if (done(v)) return v;
+    await new Promise((r) => setTimeout(r, 50));
+  }
+  throw new Error("video did not finish");
+}
+async function withPipeline(mode, fn) {
+  const previous = process.env.EXTERNAL_PIPELINE;
+  process.env.EXTERNAL_PIPELINE = mode;
+  try {
+    await fn();
+  } finally {
+    process.env.EXTERNAL_PIPELINE = previous;
+  }
+}
+
+test("gemini pipeline transcribes the YouTube URL online, embeds segments and never dispatches GitHub", async () => {
+  await withPipeline("gemini", async () => {
+    const r = await req(
+      `/courses/${course._id}/videos`,
+      { title: "線上轉錄", youtubeId: "GeMiNi12345", auto: true },
+      teacher,
+    );
+    assert.equal(r.status, 201);
+    assert.equal(r.video.error || "", "");
+    const v = await waitForVideo(r.video._id);
+    assert.equal(v.status, "completed");
+    assert.equal(v.transcriptSource, "gemini-youtube");
+    // The model's reported duration is shorter than its last segment; keep every segment.
+    assert.equal(v.duration, 60);
+    assert.equal(calls.dispatch.length, 0);
+    // Earlier tests leave other queued videos; the queue may process them too.
+    const mine = calls.transcribe.filter(
+      (c) =>
+        c.body.contents[0].parts[0].fileData.fileUri ===
+        "https://www.youtube.com/watch?v=GeMiNi12345",
+    );
+    assert.equal(mine.length, 1);
+    const segments = await Segment.find({ video: r.video._id })
+      .sort({ start: 1 })
+      .lean();
+    assert.deepEqual(
+      segments.map((s) => [s.start, s.end]),
+      [
+        [2, 20],
+        [20, 60],
+      ],
+    );
+    assert.equal(segments[0].embedding.length, 4);
+  });
+});
+
+test("gemini transcription errors fail the video readably and a retry runs it again", async () => {
+  await withPipeline("gemini", async () => {
+    transcribeReply = new Response(
+      JSON.stringify({ error: { message: "high demand" } }),
+      { status: 503 },
+    );
+    const r = await req(
+      `/courses/${course._id}/videos`,
+      { title: "會失敗的線上轉錄", youtubeId: "GeMiNiFail1", auto: true },
+      teacher,
+    );
+    const failed = await waitForVideo(r.video._id);
+    assert.equal(failed.status, "failed");
+    assert.match(failed.error, /逐字稿/);
+    assert.ok(calls.transcribe.length >= 1);
+
+    transcribeReply = {
+      duration: 30,
+      segments: [{ start: 0, end: 30, text: "重試成功的逐字稿" }],
+    };
+    const retry = await req(`/videos/${r.video._id}/retry`, {}, teacher);
+    assert.equal(retry.status, 200);
+    const done = await waitForVideo(r.video._id);
+    assert.equal(done.status, "completed");
+    assert.equal(calls.dispatch.length, 0);
+  });
+});
+
+test("gemini transcripts without usable segments are rejected", async () => {
+  await withPipeline("gemini", async () => {
+    transcribeReply = {
+      duration: 10,
+      segments: [{ start: 5, end: 2, text: "" }],
+    };
+    const r = await req(
+      `/courses/${course._id}/videos`,
+      { title: "空白", youtubeId: "GeMiNiNone1", auto: true },
+      teacher,
+    );
+    const v = await waitForVideo(r.video._id);
+    assert.equal(v.status, "failed");
+  });
+});
+
+test("on restart, in-process gemini jobs that were cut off are failed for retry", async () => {
+  await withPipeline("gemini", async () => {
+    const cut = await Video.create({
+      course: String(course._id),
+      title: "中斷",
+      youtubeId: "CuTOff12345",
+      status: "processing",
+      attempt: 1,
+      processingStartedAt: new Date(),
+    });
+    await learning.recoverExternalJobs({ startup: true });
+    const v = await Video.findById(cut._id);
+    assert.equal(v.status, "failed");
+    assert.match(v.error, /重試/);
+  });
 });
