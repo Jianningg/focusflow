@@ -1,11 +1,19 @@
 import { fail } from "./auth.js";
 
+// Real answers take 18-36 s (measured 2026-12-11), so 30 s was too tight.
+export function geminiTimeoutMs() {
+  const ms = Number(process.env.GEMINI_TIMEOUT_MS);
+  return Number.isFinite(ms) && ms > 0 ? ms : 90000;
+}
+
 // Sources are numbered S1..Sn. The model must say whether the sources suffice
 // and which numbers it actually used; only those become citations (NFR-05).
 export async function generateAnswer({ question, evidence, history = [] }) {
   if (!process.env.GEMINI_API_KEY) fail(503, "Gemini 尚未設定");
   const model = process.env.GEMINI_MODEL || "gemini-3.5-flash";
+  const thinkingLevel = process.env.GEMINI_THINKING_LEVEL?.trim();
   let response;
+  let timedOut = false;
   // One retry: Gemini sometimes answers 503 "high demand" for a few seconds.
   for (let attempt = 0; attempt < 2; attempt++) {
     if (attempt)
@@ -21,7 +29,7 @@ export async function generateAnswer({ question, evidence, history = [] }) {
             "Content-Type": "application/json",
             "x-goog-api-key": process.env.GEMINI_API_KEY,
           },
-          signal: AbortSignal.timeout(30000),
+          signal: AbortSignal.timeout(geminiTimeoutMs()),
           body: JSON.stringify({
             systemInstruction: {
               parts: [
@@ -59,6 +67,7 @@ export async function generateAnswer({ question, evidence, history = [] }) {
             generationConfig: {
               temperature: 0.1,
               maxOutputTokens: 1200,
+              ...(thinkingLevel ? { thinkingConfig: { thinkingLevel } } : {}),
               responseMimeType: "application/json",
               responseSchema: {
                 type: "OBJECT",
@@ -73,12 +82,18 @@ export async function generateAnswer({ question, evidence, history = [] }) {
           }),
         },
       );
-    } catch {
+    } catch (error) {
       response = null;
+      // A timeout already cost the full wait; retrying would double it.
+      if (error?.name === "TimeoutError") {
+        timedOut = true;
+        break;
+      }
       continue;
     }
     if (![429, 503].includes(response.status)) break;
   }
+  if (timedOut) fail(503, "Gemini 回答逾時，未扣除提問次數，請稍後再試");
   if (!response) fail(503, "Gemini 暫時無法連線，未扣除提問次數");
   if (!response.ok) fail(503, "Gemini 服務不可用，未扣除提問次數");
   let payload;
