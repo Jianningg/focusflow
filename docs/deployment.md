@@ -16,7 +16,7 @@ GitHub Pages 只提供靜態檔案，不能執行 Express、登入驗證或 Mong
 - 帳號、課程、逐字稿、問答、頭像與回報截圖存於 Atlas，不依賴 Render 本機磁碟。
 - Render 免費主機會休眠，首次開啟可能需要等待喚醒；資源及每月額度有限。演示前先開網站，確認登入與課程頁可操作。不以定時 ping 規避免費限制。
 - **不開啟本機影片上傳與 Whisper**：免費主機沒有持久磁碟，`WHISPER_ENABLED=0`。`DEPLOYMENT_PROFILE=free` 會拒絕啟用此功能；如需影片檔案持久保存，應另接物件儲存並驗收。
-- Gemini、LINE、郵件、YouTube API 不會因部署自動可用。無設定時保留明確提示，原文檢索不能稱為生成式 AI。先不加入會產生費用的 API 金鑰。
+- Gemini、LINE、郵件、YouTube API 不會因部署自動可用（AI 主線設定見下方「啟用影片＋AI 主線」）。無設定時保留明確提示，原文檢索不能稱為生成式 AI。先不加入會產生費用的 API 金鑰。
 - Atlas 免費容量與連線數有限，不適合放大型影片或大量截圖；不要將這個方案宣稱為完整壓力測試或正式維運方案。
 
 ## 1. 建立免費 Atlas 資料庫
@@ -75,6 +75,30 @@ GitHub Pages 只提供靜態檔案，不能執行 Express、登入驗證或 Mong
 只有 README、`docs/` 或驗收紀錄更新時，不需要重新部署應用。更新時保留 `MONGODB_URI`、`MONGODB_DB_NAME` 與 `JWT_SECRET`，不重新 seed 或建立另一套空資料庫。已有管理員時，修改初始 `ADMIN_PASSWORD` 不會重設該使用者原密碼。
 
 Render 的 `ADMIN_EMAIL`／`ADMIN_PASSWORD` 是首次啟動網站用；雲端建帳工具的 `FOCUSFLOW_ADMIN_EMAIL`／`FOCUSFLOW_ADMIN_PASSWORD` 是登入既有網站的安全綁定。兩組用途不同，工具設定見 [帳號管理](provision-users.md)，不要把這些私密值放進儲存庫。
+
+## 啟用影片＋AI 主線（語意檢索、Gemini、自動逐字稿）
+
+程式已支援，但正式站要手動設定後才會啟用。依序做：
+
+1. **Render → focusflow 服務 → Environment** 新增：
+   - `GEMINI_API_KEY`：Google AI Studio 的金鑰。
+   - `PROCESSING_SECRET`：自己產生的 32 字以上隨機字串（GitHub 也要填同一個）。
+   - `EXTERNAL_PIPELINE` = `github`。
+   - `GITHUB_DISPATCH_TOKEN`（選填）：GitHub 細粒度 token，只選這個 repo，權限 Contents: Read and write。不填時教師加入影片後要到 GitHub Actions 手動按 Run workflow。
+   - `GEMINI_EMBEDDING_MODEL`、`EMBEDDING_DIMENSIONS`、`GITHUB_REPOSITORY` 已寫在 `render.yaml`，用 Blueprint 以外方式建立的服務需手動補上。
+2. **GitHub repo → Settings → Secrets and variables → Actions** 新增 `FOCUSFLOW_URL`（`https://focusflow-uil8.onrender.com`）與 `PROCESSING_SECRET`。
+3. Render 按 **Manual Deploy → Deploy latest commit**。
+4. 用教師帳號對每門既有課程呼叫 `POST /api/v1/courses/:id/embeddings/backfill`，替既有片段補向量（不改文字、不重建課程）。
+5. 驗收：學生在 Gemini 模式提問，回答標示「語意檢索」、引用可跳時間點；教師加入一支 YouTube 影片，GitHub Actions 跑完後狀態變「已完成」。
+
+注意：GitHub 機房 IP 下載 YouTube 常被要求登入驗證。失敗時影片會標示原因，可在 Actions 手動執行並填「直接下載網址」，或在自己電腦執行：
+
+```sh
+FOCUSFLOW_URL=https://focusflow-uil8.onrender.com PROCESSING_SECRET=... \
+  node scripts/remote-transcribe.mjs --video <影片ID> --file 影片.mp4
+```
+
+電腦需安裝 Python、`pip install -r STT_Whisper/requirements.txt yt-dlp` 與 FFmpeg。向量維度預設 768（手冊為 3072），以節省 Atlas 免費 512 MB 空間。
 
 ## 部署失敗排查
 

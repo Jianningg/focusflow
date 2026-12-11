@@ -12,7 +12,6 @@
 | [管理員入口](https://focusflow-uil8.onrender.com/admin) | 管理員登入與使用者管理 |
 | [健康檢查](https://focusflow-uil8.onrender.com/health) | 查看資料庫與外部服務狀態 |
 | [網站 QR code](artifacts/focusflow-qr.png) | 課堂掃碼開啟一般入口 |
-| [30 秒中文配音影片](artifacts/focusflow-demo-v2.mp4) | 本機實錄：提問、原文依據、時間跳轉與教師教材管理 |
 | [正式站示範課程](docs/demo-courses.md) | 3 門已發布課程、6 份原創文字教材、範例問題 |
 
 ![灰白管理介面](artifacts/master-ui-admin.png)

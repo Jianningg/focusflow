@@ -10,13 +10,14 @@
 | 正式站帳號與角色 | 管理員實際建立教師、學生展示帳號；兩者登入、身分、課程入口及管理員名單拒絕通過；`artifacts/live-account-evidence.json` |
 | 正式站文字課程 | 教師建課／教材／名單／發布，學生讀取 3 門課、6 份教材、36 個原文段落；一次真實原文提問、來源與歷史通過；`artifacts/live-demo-courses-evidence.json` |
 | 灰白新版部署 | 正式站 JS／CSS 資源名稱與已驗證的 `58302ad` 建置相符；後續文件提交不需要重新部署應用 |
-| Node 整合測試 | 56 項通過；使用真正隔離 MongoDB，含權限、配額、重啟恢復、管理員初始化及安全代建工具 |
-| Python 契約 | 3 項通過，檢查時間戳與空白轉錄拒絕；不是實際語音辨識驗收 |
+| Node 整合測試 | 72 項通過（含 2026-12-11 新增語意檢索／FAQ 相似快取／外部轉錄 16 項，Gemini 與 GitHub 以測試替身驗證）；使用真正隔離 MongoDB，含權限、配額、重啟恢復、管理員初始化及安全代建工具 |
+| Python 契約 | 7 項通過，檢查時間戳、空白轉錄拒絕與片段合併（220 字／6 句／45 秒） |
+| 本機真實 Whisper | faster-whisper small（CPU、int8、zh）對本機 30 秒影片轉錄成功，經 `scripts/remote-transcribe.mjs` claim → result 寫入片段並可提問引用時間點；辨識品質受合成語音影響偏差，非正式站驗收 |
 | 本機瀏覽器 | 三角色／重新整理／390px、3 項 onboarding、2 項 loading/error/retry 通過；`artifacts/e2e-evidence.json`、`onboarding-evidence.json`、`onboarding-states-evidence.json` |
 | 正式模式容器 | 非 root、512 MiB、隔離真實 MongoDB；健康、三角色、修課隔離、引用、停用上傳及重建後持久性通過；`artifacts/deployment-evidence.json` |
 | 建置與依賴 | React production build 通過；最近一次 production npm audit 為 0 已知漏洞 |
 | UI 契約 | Master UI 2.4.0，0 errors／40 legacy warnings，尚非全站 strict 遷移 |
-| 影片與 QR | 30.000 秒、1920×1080、AAC 中文合成旁白與繁體字幕；QR PNG 已獨立解碼為正式首頁；`artifacts/video-v2-evidence.json`、`qr-evidence.json` |
+| QR | QR PNG 已獨立解碼為正式首頁；`qr-evidence.json`。舊版 30 秒展示影片已於 2026-12-11 依使用者要求移除，新影片待重製 |
 
 上述文字課程流程已在線上 API 驗證；正式站影片播放／引用時間跳轉、其他功能完整流程、重新部署後資料保留、Atlas 備份還原、壓力測試與長時間穩定性仍未驗收。本機容器重建與本機 E2E 的結果不取代這些線上檢查。
 
@@ -31,15 +32,15 @@
 | FR-05 課程 | 新增／草稿／發布／封存／刪除與關聯清理，擁有權驗證。刪除外部YouTube改私人未接通。 |
 | FR-06 名單 | 完整Email指派、200列CSV逐列結果、學號初始密碼、撤銷保留歷史及清除LINE範圍。CSV目前貼文字而非檔案上傳。 |
 | FR-07 存取 | 每次API驗證角色／所有權／有效修課及已發布；撤銷、偽造body、私有媒體與對話越權回歸通過。 |
-| FR-08 加入影片 | 人工逐字稿＋YouTube ID；本機MP4/WebM檔頭檢查、500MiB、需明確啟用Whisper。不支援MOV/MKV上傳。YouTube自動託管流程未接通。 |
+| FR-08 加入影片 | 人工逐字稿＋YouTube ID；YouTube 影片可排入 GitHub Actions 自動逐字稿（未在 GitHub 實跑）；本機MP4/WebM檔頭檢查、500MiB、需明確啟用Whisper。不支援MOV/MKV上傳。YouTube自動託管流程未接通。 |
 | FR-09 批次 | 最多10檔、持久化批次及逐支狀態、真正worker錯誤保留與重試API；批次追蹤UI每3秒刷新，重回頁面重新取得後端批次。 |
 | FR-10 處理 | 合法狀態與attempt、共享密鑰callback、重送冪等、重啟失敗復原測試通過；完成通知與重送不重複測試通過；真實Whisper語音處理仍未驗收。 |
 | FR-11 掛載／刪除 | 後端掛載／解除／刪除、跨課程保留來源、防重YouTube識別與FAQ清理；教師教材工具已提供掛載／解除／刪除確認。 |
 | FR-12 進度 | 本機影片開啟與80%唯一完成、位置驗證與不可倒退。YouTube播放器進度未同步。 |
 | FR-13 多輪問答 | 課程限定對話與歷史、50字、每日5次、個人月150次、全站月10000次預設；並行原子預留、requestId防重及重啟恢復測試通過。生成服務以fake transport驗證失敗退款；外部Gemini未驗收。 |
-| FR-14 引用 | 只回傳實際命中的來源片段、時間點跳轉，HTTP與實際錄影驗證。檢索為文字匹配，非向量搜尋。 |
+| FR-14 引用 | Gemini 模式以 embedding 語意檢索前 15 段、S1～S15 編號，只回傳模型實際採用的片段；原文檢索模式仍為文字匹配。時間點跳轉已有。真實 Gemini 未驗收。 |
 | FR-15 拒答 | 無證據拒答、越權403、額度429、provider未設定503，無成功偽裝。 |
-| FR-16 FAQ | 來源revision避免舊證據、無證據不快取；同問重用，教師可手動清除；高度相似語意FAQ未實作。 |
+| FR-16 FAQ | 來源revision避免舊證據、無證據不快取；同問重用，教師可手動清除；無對話歷史的問題以問題向量相似度 ≥ 0.95 重用（測試替身驗證），拒答不快取。 |
 | FR-17 LINE | 綁定碼、原始body HMAC簽章、切課、有效授權及共用配額已寫並有本機測試；官方帳號實測與QR介面未完成。 |
 | FR-18 通知 | 站內個別／全部已讀、未讀數、管理員公告；影片完成通知與撤銷後通知不可見已測；成品退回通知尚未自動接通。 |
 | FR-19 維運 | 三角色真實統計、使用者建立／停用、服務設定與未驗證狀態；完整近期事件稽核與所有管理欄位UI未完成。 |
@@ -58,12 +59,12 @@
 
 | 項目 | 目前差距 |
 |---|---|
-| Gemini | 有生成 adapter 與失敗退款測試，但正式站未設定；Gemini embeddings／Atlas Vector Search 未實作，檢索使用文字匹配 |
+| Gemini | embedding 語意檢索、S 編號引用、FAQ 相似快取與 backfill 已實作並以測試替身驗證；尚未用真實金鑰實測，正式站未設定。Atlas `$vectorSearch` 路徑（`VECTOR_SEARCH=atlas`）已寫但未建索引驗收 |
 | LINE | 已有一次性綁定碼、Webhook 驗簽、切課與共用配額；官方帳號端到端實測及 QR 介面未完成 |
 | SMTP | 有重設碼、節流、一次性重設與寄信 adapter；正式站尚未設定，無真實寄信驗收 |
 | YouTube | 既有影片連結流程與 API adapters 已寫；OAuth 自動上傳、退回改私人等產品工作流尚未完整接通，外部播放／發布待驗收 |
-| Whisper | Faster-Whisper＋FFmpeg 程式與時間戳測試已寫，真實語音模型處理仍未驗收；免費站不啟用 |
-| 其他手冊差距 | 語意 FAQ、自動選題彙整、完整版本歷史、完整事件稽核及部分通知／管理 UI 等，依上方 FR 表逐項追蹤 |
+| Whisper | 免費站不在主機執行；改由 GitHub Actions（`.github/workflows/transcribe.yml`）或任何電腦執行 `scripts/remote-transcribe.mjs`。本機真實模型已跑通；GitHub Actions 實跑與 YouTube 下載（機房 IP 常被要求驗證）未驗收 |
+| 其他手冊差距 | 自動選題彙整、完整版本歷史、完整事件稽核及部分通知／管理 UI 等，依上方 FR 表逐項追蹤 |
 
 設定金鑰不等於工作流已完成。UI 與 `/health` 分辨未設定及尚未驗證狀態；原文檢索清楚標示沒有使用生成式 AI，不以檢索結果冒充外部生成服務。
 
@@ -71,4 +72,3 @@
 
 核心整合曾修正鎖定競態、入口隔離、程序關閉、重複掛載、重設碼並行與刪除清理。灰白改版的獨立審查另發現課程載入失敗被誤當空清單、名單失敗持續等待；兩者以先失敗再通過的瀏覽器案例修正，現在可明確重試。決策及保留樣式警告見 [UI 審查紀錄](superpowers/reviews/2026-12-11-master-ui.md)。
 
-[30 秒影片](../artifacts/focusflow-demo-v2.mp4) 使用自製教材與人工逐字稿，實錄灰白介面的提問、依據、時間跳轉及教師教材狀態；Kokoro 合成中文配音、同步繁體字幕與腳本自製底樂。影片是本機展示，與產品的 Whisper、外部生成式 AI 或完整正式站驗收無關。

@@ -460,7 +460,12 @@ export default function CourseLearning({ id, user, onBack, onChanged }) {
                     <div className="answer-bubble">
                       <span className="answer-label">
                         <Sparkles size={13} className="icon" />
-                        {m.mode === "extractive" ? "教材原文檢索" : "課程回答"}
+                        {m.mode === "extractive"
+                          ? "教材原文檢索"
+                          : m.retrieval === "semantic"
+                            ? "課程回答・語意檢索"
+                            : "課程回答"}
+                        {m.cached && "・常見問題"}
                       </span>
                       <p>{m.answer}</p>
                       {m.citations?.map((c, j) => (
