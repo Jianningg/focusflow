@@ -19,7 +19,7 @@ await mongoose.connect(process.env.MONGODB_URI, {
 });
 if (process.env.NODE_ENV === "production") await initializeAdmin();
 await recoverQuestionRequests();
-await recoverExternalJobs();
+await recoverExternalJobs({ startup: true });
 const recoveryTimer = setInterval(() => {
   recoverQuestionRequests().catch(() => {});
   recoverExternalJobs().catch(() => {});

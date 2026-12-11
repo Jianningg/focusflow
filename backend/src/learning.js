@@ -27,8 +27,14 @@ import { auth, staff, wrap, fail } from "./auth.js";
 import { courseAccess } from "./courses.js";
 import { validateQuestion, retrieve } from "./policy.js";
 import { generateAnswer } from "./ai-provider.js";
-import { embedTexts, embeddingsEnabled, cosine, embeddingModel } from "./embeddings.js";
+import {
+  embedTexts,
+  embeddingsEnabled,
+  cosine,
+  embeddingModel,
+} from "./embeddings.js";
 import { semanticRetrieve } from "./retrieval.js";
+import { transcribeYouTube } from "./transcribe-gemini.js";
 const delay = promisify(setTimeout);
 const uid = (user) => String(user._id);
 const videoQuery = (course) => ({
@@ -525,7 +531,9 @@ export function learningRoutes(r) {
           missing.map((s, i) => ({
             updateOne: {
               filter: { _id: s._id, "embedding.0": { $exists: false } },
-              update: { $set: { embedding: vectors[i], embeddingModel: model } },
+              update: {
+                $set: { embedding: vectors[i], embeddingModel: model },
+              },
             },
           })),
         );
@@ -869,7 +877,74 @@ async function withEmbeddings(docs) {
     embeddingModel: model,
   }));
 }
-const externalPipeline = () => process.env.EXTERNAL_PIPELINE === "github";
+const pipelineMode = () => process.env.EXTERNAL_PIPELINE;
+const externalPipeline = () => ["github", "gemini"].includes(pipelineMode());
+const TRANSCRIPT_SOURCES = ["faster-whisper", "gemini-youtube"];
+// gemini: the server itself asks Gemini to transcribe queued YouTube videos.
+let geminiQueueRunning = false;
+async function runGeminiQueue() {
+  if (geminiQueueRunning || pipelineMode() !== "gemini") return;
+  geminiQueueRunning = true;
+  try {
+    while (mongoose.connection.readyState === 1) {
+      const video = await Video.findOneAndUpdate(
+        {
+          status: "queued",
+          path: { $exists: false },
+          youtubeId: { $type: "string" },
+        },
+        {
+          $set: {
+            status: "processing",
+            error: "",
+            processingStartedAt: new Date(),
+          },
+          $inc: { attempt: 1 },
+        },
+        { returnDocument: "after" },
+      );
+      if (!video) break;
+      let result;
+      try {
+        result = {
+          status: "completed",
+          transcriptSource: "gemini-youtube",
+          ...(await transcribeYouTube(video.youtubeId)),
+        };
+      } catch (error) {
+        result = {
+          status: "failed",
+          error: "Gemini 逐字稿失敗：" + (error.message || "未知錯誤"),
+        };
+      }
+      try {
+        await finishVideo(String(video._id), {
+          attempt: video.attempt,
+          ...result,
+        });
+      } catch (error) {
+        await Video.updateOne(
+          { _id: video._id, status: "processing", attempt: video.attempt },
+          {
+            $set: {
+              status: "failed",
+              error: String(error.message || "逐字稿寫入失敗").slice(0, 500),
+            },
+          },
+        );
+      }
+    }
+  } finally {
+    geminiQueueRunning = false;
+  }
+}
+async function startTranscription(video) {
+  if (pipelineMode() === "gemini") {
+    runGeminiQueue().catch(() => {});
+    return "";
+  }
+  return dispatchTranscription(video);
+}
 const STALE_MS = 2 * 3600 * 1000;
 // Asks GitHub Actions to transcribe; without a token the video waits for a
 // manual "Run workflow". Failure to dispatch never loses the queued video.
@@ -903,7 +978,8 @@ async function dispatchTranscription(video) {
   }
 }
 async function queueExternalVideo(course, title, youtubeId) {
-  if (!externalPipeline()) fail(503, "自動逐字稿尚未設定；可改用人工逐字稿模式");
+  if (!externalPipeline())
+    fail(503, "自動逐字稿尚未設定；可改用人工逐字稿模式");
   if (typeof title !== "string" || !title.trim() || title.length > 200)
     fail(400, "影片標題為必填");
   if (typeof youtubeId !== "string" || !/^[-\w]{11}$/.test(youtubeId))
@@ -921,14 +997,27 @@ async function queueExternalVideo(course, title, youtubeId) {
     await Video.deleteOne({ _id: video._id });
     throw error;
   }
-  const warning = await dispatchTranscription(video);
+  const safe = video.toObject();
+  const warning = await startTranscription(video);
   if (warning) {
-    video.error = warning;
-    await video.save();
+    await Video.updateOne(
+      { _id: video._id, status: "queued" },
+      { $set: { error: warning } },
+    );
+    safe.error = warning;
   }
-  return video.toObject();
+  return safe;
 }
-export async function recoverExternalJobs() {
+export async function recoverExternalJobs({ startup = false } = {}) {
+  if (startup && pipelineMode() === "gemini")
+    // In-process Gemini jobs do not survive a restart.
+    await Video.updateMany(
+      { status: "processing", path: { $exists: false } },
+      {
+        $set: { status: "failed", error: "逐字稿程序重新啟動；請重試此影片" },
+        $unset: { processingStartedAt: 1 },
+      },
+    );
   await Video.updateMany(
     {
       status: "processing",
@@ -940,6 +1029,7 @@ export async function recoverExternalJobs() {
       $unset: { processingStartedAt: 1 },
     },
   );
+  runGeminiQueue().catch(() => {});
 }
 async function finishVideo(id, result) {
   const video = await Video.findById(validId(id));
@@ -1003,7 +1093,11 @@ async function finishVideo(id, result) {
           ...(result.status === "completed"
             ? {
                 duration: result.duration,
-                transcriptSource: "faster-whisper",
+                transcriptSource: TRANSCRIPT_SOURCES.includes(
+                  result.transcriptSource,
+                )
+                  ? result.transcriptSource
+                  : "faster-whisper",
                 processingStartedAt: null,
                 error: "",
               }
@@ -1071,7 +1165,11 @@ export function learningPipelineRoutes(r) {
           youtubeId: { $type: "string" },
         },
         {
-          $set: { status: "processing", error: "", processingStartedAt: new Date() },
+          $set: {
+            status: "processing",
+            error: "",
+            processingStartedAt: new Date(),
+          },
           $inc: { attempt: 1 },
         },
         { returnDocument: "after" },
@@ -1352,10 +1450,13 @@ function uploadRoutes(r) {
       );
       if (!updated) fail(409, "只有失敗影片可重試");
       if (external) {
-        const warning = await dispatchTranscription(updated);
+        const warning = await startTranscription(updated);
         if (warning) {
+          await Video.updateOne(
+            { _id: updated._id, status: "queued" },
+            { $set: { error: warning } },
+          );
           updated.error = warning;
-          await updated.save();
         }
       }
       const safe = updated.toObject();

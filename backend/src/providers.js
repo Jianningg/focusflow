@@ -12,7 +12,7 @@ async function jsonResponse(response, label) {
 async function gemini(prompt) {
   if (!process.env.GEMINI_API_KEY)
     throw unavailable("Gemini 尚未設定，無法執行生成");
-  const model = process.env.GEMINI_MODEL || "gemini-2.5-flash";
+  const model = process.env.GEMINI_MODEL || "gemini-3.5-flash";
   if (!/^[a-zA-Z0-9.-]+$/.test(model)) throw unavailable("Gemini 模型設定無效");
   let response;
   try {
