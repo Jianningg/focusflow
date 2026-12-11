@@ -1,0 +1,64 @@
+# Runs Whisper for one FocusFlow video. Render Free cannot run Whisper, so the
+# site queues the video and triggers this workflow (repository_dispatch), or a
+# teacher runs it by hand from the Actions tab (workflow_dispatch).
+# Repository secrets required: FOCUSFLOW_URL, PROCESSING_SECRET.
+name: Transcribe video
+
+on:
+  repository_dispatch:
+    types: [transcribe-video]
+  workflow_dispatch:
+    inputs:
+      video:
+        description: FocusFlow 影片 ID（24 碼）
+        required: true
+      media_url:
+        description: 直接下載網址（選填；YouTube 下載被擋時使用）
+        required: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: transcribe-${{ github.event.client_payload.video || inputs.video }}
+
+jobs:
+  transcribe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 100
+    env:
+      VIDEO: ${{ github.event.client_payload.video || inputs.video }}
+      MEDIA_URL: ${{ inputs.media_url }}
+      FOCUSFLOW_URL: ${{ secrets.FOCUSFLOW_URL }}
+      PROCESSING_SECRET: ${{ secrets.PROCESSING_SECRET }}
+      WHISPER_MODEL: small
+      WHISPER_LANGUAGE: zh
+    steps:
+      - name: Validate input
+        run: |
+          [[ "$VIDEO" =~ ^[0-9a-f]{24}$ ]] || { echo "影片 ID 格式不符"; exit 1; }
+          [ -n "$FOCUSFLOW_URL" ] && [ -n "$PROCESSING_SECRET" ] || { echo "請先設定 repo secrets FOCUSFLOW_URL 與 PROCESSING_SECRET"; exit 1; }
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: STT_Whisper/requirements.txt
+      - name: Install ffmpeg
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends ffmpeg
+      - name: Install Whisper and yt-dlp
+        run: pip install -r STT_Whisper/requirements.txt yt-dlp
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/huggingface
+          key: whisper-${{ env.WHISPER_MODEL }}
+      - name: Wake the site (Render Free may be asleep)
+        run: curl -fsS --max-time 90 "$FOCUSFLOW_URL/health" || true
+      - name: Transcribe and report
+        run: |
+          args=(--video "$VIDEO")
+          [ -n "$MEDIA_URL" ] && args+=(--media-url "$MEDIA_URL")
+          node scripts/remote-transcribe.mjs "${args[@]}"
