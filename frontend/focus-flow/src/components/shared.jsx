@@ -9,9 +9,9 @@ export const time = (n = 0) =>
 export function Empty({ title = "還沒有資料", children }) {
   return (
     <div className="empty">
-      <Inbox size={28} />
-      <h3>{title}</h3>
-      <p>{children}</p>
+      <Inbox className="icon empty-media" size={28} />
+      <h3 className="empty-title">{title}</h3>
+      <p className="empty-description">{children}</p>
     </div>
   );
 }
@@ -27,12 +27,12 @@ export function Alert({ error, success }) {
   return (
     <>
       {error && (
-        <div className="error" role="alert">
+        <div className="alert alert-danger" role="alert">
           {error}
         </div>
       )}
       {success && (
-        <div className="success" role="status">
+        <div className="alert alert-success" role="status">
           {success}
         </div>
       )}

@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import { createRoot } from "react-dom/client";
 import {
   Sparkles,
@@ -24,10 +24,10 @@ import {
   Profile,
   Notifications,
   Feedback,
-  Admin,
   Shorts,
 } from "./components/AccountPanels";
-import "./style.css";
+import Admin from "./components/Admin";
+import "./ui.css";
 const names = {
   overview: "總覽",
   courses: "課程",
@@ -41,7 +41,10 @@ const names = {
 };
 const getRoute = () => {
   const [page = "overview", id] = location.hash.slice(1).split("/");
-  return { page: names[page] ? page : "overview", id };
+  return {
+    page: names[page] ? page : "overview",
+    id,
+  };
 };
 export default function App() {
   const [user, setUser] = useState(null),
@@ -50,9 +53,12 @@ export default function App() {
     ),
     [route, setRoute] = useState(getRoute),
     [courses, setCourses] = useState([]),
+    [courseStatus, setCourseStatus] = useState("loading"),
+    [courseError, setCourseError] = useState(""),
     [error, setError] = useState(""),
     [dashboard, setDashboard] = useState(null),
     [busy, setBusy] = useState(false);
+  const courseRequest = useRef(0);
   const navigate = (page, id) => {
     location.hash = page + (id ? "/" + id : "");
     setError("");
@@ -73,11 +79,18 @@ export default function App() {
         .finally(() => setLoading(false));
   }, []);
   const refresh = async () => {
+    const request = ++courseRequest.current;
+    setCourseStatus("loading");
+    setCourseError("");
     try {
-      const d = await api("/courses");
-      setCourses(d.courses);
-    } catch (e) {
-      setError(e.message);
+      const data = await api("/courses");
+      if (request !== courseRequest.current) return;
+      setCourses(data.courses);
+      setCourseStatus("ready");
+    } catch (error) {
+      if (request !== courseRequest.current) return;
+      setCourseError(error.message);
+      setCourseStatus("error");
     }
   };
   useEffect(() => {
@@ -109,7 +122,7 @@ export default function App() {
   if (loading)
     return (
       <main className="loading">
-        <LoaderCircle className="spin" />
+        <LoaderCircle className="icon spin" />
         正在恢復登入狀態…
       </main>
     );
@@ -117,7 +130,7 @@ export default function App() {
   if (!canEnter(location.pathname, user))
     return (
       <main className="loading">
-        <Shield />
+        <Shield className="icon" />
         <h1>無管理員存取權限</h1>
         <a href="/">返回一般入口</a>
       </main>
@@ -137,7 +150,7 @@ export default function App() {
       <aside>
         <a className="brand" href="#overview">
           <span className="brandmark">
-            <Sparkles size={22} />
+            <Sparkles size={22} className="icon" />
           </span>
           focusflow<span className="ai">AI</span>
         </a>
@@ -146,10 +159,14 @@ export default function App() {
           {nav.map(([p, t, Icon]) => (
             <button
               key={p}
-              className={"nav " + (route.page === p ? "active" : "")}
+              className={
+                "btn btn-quiet " +
+                ("app-nav-item " + (route.page === p ? "active" : ""))
+              }
+              aria-current={route.page === p ? "page" : undefined}
               onClick={() => navigate(p)}
             >
-              <Icon size={18} />
+              <Icon size={18} className="icon" />
               <span>{t}</span>
               {p === "notifications" &&
                 dashboard?.counts.unreadNotifications > 0 && (
@@ -165,7 +182,13 @@ export default function App() {
           <div>
             <b>{user.name}</b>
             <small>
-              {{ student: "學生", teacher: "教師", admin: "管理員" }[user.role]}
+              {
+                {
+                  student: "學生",
+                  teacher: "教師",
+                  admin: "管理員",
+                }[user.role]
+              }
             </small>
           </div>
           <button
@@ -173,12 +196,16 @@ export default function App() {
             onClick={() => {
               sessionStorage.removeItem("focusflow.token");
               setUser(null);
+              courseRequest.current++;
               setCourses([]);
+              setCourseStatus("loading");
+              setCourseError("");
               setDashboard(null);
               location.hash = "overview";
             }}
+            className="btn btn-quiet"
           >
-            <LogOut size={18} />
+            <LogOut size={18} className="icon" />
           </button>
         </div>
       </aside>
@@ -190,13 +217,14 @@ export default function App() {
           <div className="headerend">
             <span className="environment">
               <i />
-              本機學習空間
+              專注學習工作台
             </span>
             <button
               aria-label="開啟通知中心"
               onClick={() => navigate("notifications")}
+              className="btn btn-quiet"
             >
-              <Bell size={18} />
+              <Bell size={18} className="icon" />
             </button>
           </div>
         </header>
@@ -209,6 +237,7 @@ export default function App() {
                   setError("");
                   refresh();
                 }}
+                className="btn btn-quiet"
               >
                 重試
               </button>
@@ -229,7 +258,7 @@ export default function App() {
               <div className="stats">
                 {[
                   [
-                    courses.length,
+                    courseStatus === "ready" ? courses.length : "—",
                     staff ? "管理中的課程" : "修習中的課程",
                     BookOpen,
                   ],
@@ -241,24 +270,32 @@ export default function App() {
                   ],
                 ].map(([v, t, Icon]) => (
                   <div className="stat" key={t}>
-                    <Icon size={21} />
-                    <h2>{v}</h2>
-                    <span>{t}</span>
+                    <Icon size={21} className="icon" />
+                    <h2 className="stat-value">{v}</h2>
+                    <span className="stat-label">{t}</span>
                   </div>
                 ))}
               </div>
               <div className="sectionheading">
                 <h2>{staff ? "你的教學空間" : "接續你的學習"}</h2>
-                <button onClick={() => navigate("courses")}>
-                  查看全部 <ArrowRight size={16} />
+                <button
+                  onClick={() => navigate("courses")}
+                  className="btn btn-quiet"
+                >
+                  查看全部 <ArrowRight size={16} className="icon" />
                 </button>
               </div>
               <CourseCards
+                status={courseStatus}
+                error={courseError}
+                onRetry={refresh}
+                role={user.role}
+                onCreate={() => navigate("create")}
                 courses={courses.slice(0, 3)}
                 open={(c) => navigate("course", c._id)}
               />
               <div className="notice">
-                <Sparkles />
+                <Sparkles className="icon" />
                 <div>
                   <b>有來源，才有真正的理解。</b>
                   <p>
@@ -276,15 +313,20 @@ export default function App() {
                 <h1>{staff ? "課程管理" : "我的課程"}</h1>
                 {staff && (
                   <button
-                    className="primary"
+                    className="btn btn-primary primary"
                     onClick={() => navigate("create")}
                   >
-                    <Plus size={17} />
+                    <Plus size={17} className="icon" />
                     新增課程
                   </button>
                 )}
               </div>
               <CourseCards
+                status={courseStatus}
+                error={courseError}
+                onRetry={refresh}
+                role={user.role}
+                onCreate={() => navigate("create")}
                 courses={courses}
                 open={(c) => navigate("course", c._id)}
               />
@@ -295,29 +337,30 @@ export default function App() {
               <div className="eyebrow">CREATE A CLASSROOM</div>
               <h1>建立新的教學空間</h1>
               <p className="muted">先建立課程，再加入教材與修課學生。</p>
-              <form className="panel" onSubmit={create}>
-                <label>
+              <form className="card app-panel" onSubmit={create}>
+                <label className="field">
                   課程名稱
                   <input
                     name="title"
                     required
                     maxLength={120}
                     placeholder="例如：資料庫系統入門"
+                    className="input"
                   />
                 </label>
-                <label>
+                <label className="field">
                   課程說明
-                  <textarea name="description" rows={4} />
+                  <textarea name="description" rows={4} className="input" />
                 </label>
-                <label>
+                <label className="field">
                   發布狀態
-                  <select name="status">
+                  <select name="status" className="select">
                     <option value="draft">草稿</option>
                     <option value="published">已發布</option>
                     <option value="archived">已封存</option>
                   </select>
                 </label>
-                <button className="primary" disabled={busy}>
+                <button className="btn btn-primary primary" disabled={busy}>
                   {busy ? "建立中…" : "建立課程"}
                 </button>
               </form>
@@ -344,11 +387,42 @@ export default function App() {
     </div>
   );
 }
-function CourseCards({ courses, open }) {
+function CourseCards({
+  courses,
+  open,
+  role,
+  onCreate,
+  status,
+  error,
+  onRetry,
+}) {
+  if (status === "loading")
+    return (
+      <div className="pending" role="status">
+        <LoaderCircle className="icon spin" />
+        正在讀取課程…
+      </div>
+    );
+  if (status === "error")
+    return (
+      <div className="alert alert-danger" role="alert">
+        <div className="alert-body">
+          <p className="alert-title">課程暫時無法讀取</p>
+          <p className="alert-description">{error}</p>
+        </div>
+        <button className="btn" type="button" onClick={onRetry}>
+          重試課程
+        </button>
+      </div>
+    );
   return courses.length ? (
     <div className="cards">
       {courses.map((c, i) => (
-        <button className="coursecard" key={c._id} onClick={() => open(c)}>
+        <button
+          className="card card-interactive coursecard"
+          key={c._id}
+          onClick={() => open(c)}
+        >
           <div className={"cover tone" + (i % 3)}>
             <div className="course-glyph">
               <span />
@@ -360,16 +434,18 @@ function CourseCards({ courses, open }) {
           <div className="cardbody">
             <span className="pill">
               {
-                { published: "已發布", draft: "草稿", archived: "已封存" }[
-                  c.status
-                ]
+                {
+                  published: "已發布",
+                  draft: "草稿",
+                  archived: "已封存",
+                }[c.status]
               }
             </span>
             <h3>{c.title}</h3>
             <p>{c.description || "尚未填寫課程說明"}</p>
             <div className="cardfoot">
               進入課程
-              <ArrowUpRight size={18} />
+              <ArrowUpRight size={18} className="icon" />
             </div>
           </div>
         </button>
@@ -377,9 +453,22 @@ function CourseCards({ courses, open }) {
     </div>
   ) : (
     <div className="empty">
-      <BookOpen size={32} />
-      <h3>你的課程，從這裡開始</h3>
-      <p>學生需由教師加入修課名單；教師可建立第一門課程。</p>
+      <BookOpen className="icon empty-media" size={32} />
+      <h3 className="empty-title">
+        {role === "student" ? "等待教師加入課程" : "建立你的第一門課程"}
+      </h3>
+      <p className="empty-description">
+        {role === "student"
+          ? "確認你目前的登入 Email，再請教師將你加入修課名單。課程發布後就會出現在這裡。"
+          : "先建立課程，再加入教材、指派學生，準備好後即可發布。"}
+      </p>
+      {role !== "student" && (
+        <div className="empty-actions">
+          <button className="btn btn-primary" type="button" onClick={onCreate}>
+            建立第一門課程
+          </button>
+        </div>
+      )}
     </div>
   );
 }

@@ -1,0 +1,286 @@
+/* Master UI standalone is loaded exactly once; legacy CSS cannot override its states. */
+@layer legacy, theme, base, defaults, components, utilities;
+@import "@master/ui/standalone.css";
+@import "./style.css" layer(legacy);
+
+@layer components {
+  :root {
+    font-family: "Noto Sans TC", system-ui, sans-serif;
+    color: var(--color-text-body);
+    background: var(--color-surface-base);
+  }
+  body {
+    font-size: 14px;
+    line-height: 1.65;
+  }
+  .app > aside {
+    background: var(--color-surface-base);
+    color: var(--color-text-body);
+    border-right: 1px solid var(--color-line-divider);
+  }
+  .brandmark {
+    background: #18181b;
+    color: #fafafa;
+  }
+  .ai {
+    background: #e4e4e7;
+    color: #3f3f46;
+  }
+  .navlabel,
+  .asidebottom small,
+  .muted {
+    color: var(--color-text-muted);
+  }
+  .app .app-nav-item {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    justify-content: flex-start;
+    width: 100%;
+    margin-bottom: 4px;
+    --btn-height: 2.75rem;
+  }
+  .asidebottom {
+    border-top-color: var(--color-line-divider);
+  }
+  .asidebottom button {
+    color: var(--color-text-muted);
+  }
+  .avatar {
+    background: #e4e4e7;
+    color: #27272a;
+  }
+  .workspace {
+    background: #f6f6f7;
+  }
+  .workspace > header {
+    background: var(--color-surface-base);
+    padding: 18px 32px;
+  }
+  .content {
+    padding: 32px;
+  }
+  .content h1 {
+    font-size: 28px;
+    line-height: 1.35;
+    letter-spacing: -0.7px;
+    margin: 8px 0;
+  }
+  .eyebrow {
+    color: var(--color-text-muted);
+    letter-spacing: 1.5px;
+    font-size: 11px;
+  }
+  .story {
+    background: #f4f4f5;
+    color: #18181b;
+    border-right: 1px solid #e4e4e7;
+  }
+  .story .eyebrow,
+  .hero > p,
+  .story footer {
+    color: #62626b;
+  }
+  .hero h1 span {
+    color: #18181b;
+  }
+  .video-mini,
+  .answer-mini {
+    background: #fff;
+    color: #27272a;
+    border-color: #e4e4e7;
+  }
+  .hero h1 {
+    line-height: 1.45;
+  }
+  .login {
+    background: #fff;
+  }
+  .ff-page-heading {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 20px;
+    margin-bottom: 24px;
+  }
+  .ff-page-heading p {
+    margin: 8px 0 0;
+  }
+  .admin-workspace {
+    display: grid;
+    gap: 24px;
+  }
+  .admin-workspace .ff-page-heading {
+    margin: 0;
+  }
+  .admin-metrics {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 16px;
+  }
+  .admin-metrics .stat-label {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .admin-columns {
+    display: grid;
+    grid-template-columns: minmax(0, 1.5fr) minmax(290px, 0.85fr);
+    gap: 24px;
+    align-items: start;
+  }
+  .users-card,
+  .create-user-card,
+  .card-body {
+    min-width: 0;
+  }
+  .create-user-card .field {
+    margin: 0 0 18px;
+  }
+  .create-user-card .btn-primary {
+    width: 100%;
+  }
+  .user-filters {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 145px;
+    gap: 12px;
+    margin-bottom: 18px;
+  }
+  .user-filters .field {
+    margin: 0;
+  }
+  .user-email {
+    display: block;
+    font-size: 12px;
+    color: var(--color-text-muted);
+    font-weight: 400;
+    overflow-wrap: anywhere;
+  }
+  .users-table-scroll {
+    overflow-x: auto;
+    max-width: 100%;
+  }
+  .users-table-scroll .table {
+    min-width: 440px;
+  }
+  .ff-list-caption {
+    color: var(--color-text-muted);
+    font-size: 12px;
+    margin: 14px 0 0;
+  }
+  .admin-secondary .accordion-content {
+    padding-block: 16px;
+  }
+  .admin-secondary .service-grid {
+    margin-top: 16px;
+  }
+  .admin-secondary .card-title {
+    font-size: 14px;
+  }
+  .admin-workspace .alert {
+    margin: 0;
+  }
+  .setup-guide {
+    margin-bottom: 24px;
+  }
+  .setup-steps {
+    list-style: none;
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 16px;
+    padding: 0;
+    margin: 16px 0 0;
+  }
+  .setup-steps li {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    column-gap: 8px;
+    align-items: center;
+  }
+  .setup-steps li > span:last-child {
+    grid-column: 2;
+    font-size: 12px;
+    color: var(--color-text-muted);
+  }
+  .stats .stat {
+    padding: 20px;
+  }
+  .stats .stat-value {
+    margin: 12px 0 4px;
+  }
+  .stats .stat-label {
+    display: block;
+  }
+  .content .empty {
+    padding-block: 40px;
+  }
+  .field > label {
+    margin: 0;
+  }
+  .field > .input,
+  .field > .select {
+    margin-top: 0;
+  }
+  .course-tabs .btn[aria-pressed="true"] {
+    --color-surface-raised: #e4e4e7;
+    --color-surface-raised-low: #e4e4e7;
+  }
+  @media (max-width: 1100px) {
+    .admin-columns {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+  @media (max-width: 640px) {
+    .app > aside {
+      padding: 16px;
+      border-right: 0;
+      border-bottom: 1px solid var(--color-line-divider);
+    }
+    .app > aside nav {
+      min-width: 0;
+    }
+    .app .app-nav-item {
+      width: auto;
+      margin: 0;
+      --btn-height: 2.5rem;
+    }
+    .content {
+      padding: 20px 16px;
+    }
+    .workspace > header {
+      padding: 14px 16px;
+    }
+    .environment {
+      display: none;
+    }
+    .ff-page-heading {
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+    .admin-metrics {
+      gap: 8px;
+    }
+    .admin-metrics .stat {
+      --stat-size: 1.75rem;
+    }
+    .user-filters {
+      grid-template-columns: minmax(0, 1fr) 115px;
+      gap: 8px;
+    }
+    .setup-steps {
+      grid-template-columns: 1fr;
+    }
+    .hero h1 {
+      font-size: 30px;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      scroll-behavior: auto;
+      animation-duration: 0.01ms;
+      transition-duration: 0.01ms;
+    }
+  }
+}
