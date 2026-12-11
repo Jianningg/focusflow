@@ -1,0 +1,29 @@
+{
+  "verifiedAt": "2026-12-11T07:23:03.345Z",
+  "origin": "https://focusflow-uil8.onrender.com",
+  "scope": "Live HTTPS API account creation and role access checks; no full live course-learning workflow tested",
+  "accounts": [
+    {
+      "email": "teacher.demo@example.com",
+      "role": "teacher",
+      "loginVerified": true,
+      "courseEntryVerified": true,
+      "adminListDenied": true
+    },
+    {
+      "email": "student.demo@example.com",
+      "role": "student",
+      "loginVerified": true,
+      "courseEntryVerified": true,
+      "adminListDenied": true
+    }
+  ],
+  "created": 2,
+  "verified": 2,
+  "deployedClientMatchesLocalBuild": true,
+  "assets": [
+    "/assets/index-BWMBPZFJ.css",
+    "/assets/index-C2wQiuwu.js"
+  ],
+  "credentialsPublished": false
+}
