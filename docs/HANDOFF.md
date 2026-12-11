@@ -1,10 +1,22 @@
 # FocusFlow 交接 — 2026-12-11（台北）
 
-## 接續起點
+## 接續起點（2026-12-11 更新）
 
-使用者已要求將這份交接文件推送至儲存庫。交接前最近完成的工作是原版系統手冊符合度評估；沒有正在執行的功能開發、背景部署或待回覆問題。後續若延續原版實作目標，優先補齊影片與 AI 主線，再處理 LINE、短影音流程。教師學習盲點、自測等是先前提出的擴充建議，尚未實作。
+影片＋AI 主線已在分支 `claude/admiring-fermat-r5aej7` 實作（尚未合併、尚未部署）：Gemini embedding 語意檢索（前 15 段、S1～S15、只引用實際採用片段）、FAQ 相似快取（≥ 0.95，拒答不快取）、既有片段 backfill、YouTube 影片交給 GitHub Actions 跑 Whisper（claim／result、repository_dispatch、重試、逾時）。計畫與決策見本次對話；設定步驟見 `docs/deployment.md`「啟用影片＋AI 主線」。
 
-**正式教師／學生帳號已建立，3 門示範課程也已建立、發布並指派。不要再把它們當作待辦，不要重建、重設密碼或重設配額。**
+下一個 session 依序做：
+
+1. **真實 Gemini 實測**：使用者已在 Claude 環境 `focusflow` 的 Network secrets 加 `generativelanguage.googleapis.com`／`x-goog-api-key`（新 session 才生效）。程式需 `GEMINI_API_KEY` 有值，給任意假值即可，代理會換成真金鑰。先呼叫 models list 確認 embedding 模型名稱（手冊寫 `gemini-embedding-2`，程式預設 `gemini-embedding-001`）、`outputDimensionality`、generateContent 的 `responseSchema` JSON 是否正常。
+2. **重製展示影片**（用 3a 的影片課錄）：使用者嫌舊 30 秒影片太差，已刪除（舊檔在 git 歷史）。新影片要求：展示新 AI 主線（教師貼 YouTube → 自動逐字稿 → 學生提問 → Gemini 引用回答 → 點引用跳時間點）；**不要生硬的合成配音**（改字幕或其他方式，先問使用者）；**節奏放慢、加游標與重點放大**。需真實 Gemini，建議在第 1 步通過後錄製。
+3. 推 PR、合併、引導使用者完成 Render／GitHub secrets 設定與 Manual Deploy。
+3a. **示範課程改為影片課**（使用者 2026-12-11 決定，覆蓋下方「不要重建示範課程」的舊規則）：3 支南臺 OCW 影片各建一門課，舊 3 門文字課封存，步驟見 `docs/demo-video-courses.md`。舊課封存後不需 backfill。
+4. GitHub Actions 實跑一次（YouTube 下載可能被擋，備案是直接下載網址或本機執行同一腳本）。
+
+教師學習盲點、自測等是先前提出的擴充建議，尚未實作；LINE、短影音流程排在主線之後。
+
+Claude 環境 `focusflow` 已放行：fastdl.mongodb.org（測試）、focusflow-uil8.onrender.com、Hugging Face 模型下載相關主機。本機 Whisper 需 `av<19`（已寫入 requirements）。
+
+**正式教師／學生帳號已建立，不要重建、重設密碼或重設配額。** 3 門文字示範課程已建立並發布，但使用者已決定改為影片課並封存舊課（見上方 3a）。
 
 使用者是零基礎，偏好繁體中文與具體操作說明。先前已授權實作、合併、免費部署及建立展示帳號／課程；已核准 Master UI 預設灰白風格。不要重複詢問已回答的選項。新的外部服務憑證只透過私密設定提供，費用以免費為主。
 
@@ -67,7 +79,7 @@
 
 已記錄的本機結果：
 
-- Node 56/56；Python 時間戳契約 3/3。
+- Node 72/72；Python 7/7（時間戳契約＋片段合併）。
 - 前端 production build；最近 production npm audit 0 已知漏洞。
 - 三角色／重新整理／390px 舊 E2E；3 項 onboarding；2 項載入失敗與重試回歸。
 - 非 root、512 MiB 正式模式容器與隔離真實 MongoDB：健康、三角色、修課隔離、原文引用、停用影片上傳，以及重建應用後資料持久性。
@@ -96,7 +108,7 @@
 5. 短影音有凍結證據、生成及審核的一部分；從學生問題彙整候選主題、自動選題、完整版本歷史、成品檔案上傳 YouTube、退回改私人與通知仍有缺口。`providers.js` 的上傳／隱私 adapters 不等於產品路由已接通。
 6. 正式 YouTube 觀看進度尚未同步；80% 完成目前是本機影片流程。SMTP 真實寄信、完整管理欄位／近期事件等也待補。
 
-原版將學習歷程分析與個人化推薦列為未來擴充，而非該階段 MVP。先前提出的教師學習盲點與自測尚未實作；若目標是原版符合度，優先補既有主線。30 秒配音操作影片是交付素材，不算 FR-21／FR-22 的產品短影音流程已完成。
+原版將學習歷程分析與個人化推薦列為未來擴充，而非該階段 MVP。先前提出的教師學習盲點與自測尚未實作；若目標是原版符合度，優先補既有主線。展示影片是交付素材，不算 FR-21／FR-22 的產品短影音流程已完成。
 
 原版 PDF 已用 pdftotext 抽取至 `/tmp/focusflow-original-manual.txt`；若暫存消失，可重新抽取。符合度評估本身沒有修改 repo 或建立正式評分報告。
 
@@ -132,6 +144,6 @@ NODE_USE_ENV_PROXY=1 node scripts/verify-site.mjs
 
 重要程式：`Admin.jsx` 是目前管理頁，已從 AccountPanels 分離；CourseManager.jsx 管教材／名單，CourseLearning.jsx 管播放器／問答，ui.css 匯入 Master UI standalone 一次、style.css 在 legacy layer。後端的 courses.js、learning.js、extensions.js、providers.js、ai-provider.js 對應課程、問答、整合與外部服務。
 
-重要素材：`artifacts/focusflow-demo-v2.mp4` 與 canonical `focusflow-demo.mp4` 均為新版灰白介面，30 秒 1080p、Kokoro 中文合成配音與繁體字幕；`focusflow-qr.png`／`.svg` 指向一般首頁。影片為本機原文檢索實錄。
+重要素材：`focusflow-qr.png`／`.svg` 指向一般首頁。舊 30 秒展示影片已依使用者要求刪除，待重製（見接續起點第 2 步）。
 
 使用者要求適當使用 skill。已使用 Cloud Runtime／Onboarding、Superpowers 的規劃／TDD／除錯／驗證／收尾、Matt Pocock 的 TDD／review／Writing for Agents，以及官方 Master UI 指引。依當下可用工具與任務挑選，不為形式重跑。GitHub 外掛最近沒有可呼叫工具，既有 gh／HTTPS Git 可讀寫私人 repo；勿要求額外貼 PAT。既有代理有些曾遇用量限制；遵循當下委派限制，不自行重啟或新增平行代理。

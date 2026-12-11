@@ -1,6 +1,10 @@
 import "dotenv/config";
 import { initializeAdmin } from "./bootstrap.js";
-import { recoverLearningJobs, recoverQuestionRequests } from "./learning.js";
+import {
+  recoverLearningJobs,
+  recoverQuestionRequests,
+  recoverExternalJobs,
+} from "./learning.js";
 import mongoose from "mongoose";
 import { createApp } from "./app.js";
 if (process.env.DEPLOYMENT_PROFILE === "free" && process.env.WHISPER_ENABLED === "1")
@@ -15,10 +19,11 @@ await mongoose.connect(process.env.MONGODB_URI, {
 });
 if (process.env.NODE_ENV === "production") await initializeAdmin();
 await recoverQuestionRequests();
-const recoveryTimer = setInterval(
-  () => recoverQuestionRequests().catch(() => {}),
-  60000,
-);
+await recoverExternalJobs();
+const recoveryTimer = setInterval(() => {
+  recoverQuestionRequests().catch(() => {});
+  recoverExternalJobs().catch(() => {});
+}, 60000);
 recoveryTimer.unref();
 if (process.env.WHISPER_ENABLED === "1") await recoverLearningJobs();
 const server = createApp().listen(
