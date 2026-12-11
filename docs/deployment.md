@@ -4,9 +4,15 @@
 
 GitHub Pages 只提供靜態檔案，不能執行 Express、登入驗證或 MongoDB。本專案維持私人 GitHub 儲存庫，無需為了上線公開原始碼。GitHub 連結是繳交程式碼用，Render 提供的 HTTPS 網址才是系統操作入口。
 
+## 既有網站目前狀態
+
+截至 2026-12-11，網站已部署於 <https://focusflow-uil8.onrender.com/>，灰白新版資源與 `58302ad` 建置相符，正式教師／學生展示帳號已建立並通過角色登入驗證。完整證據及未驗收範圍見 [上線說明](live-site.md)。操作步驟見 [使用指南](user-guide.md)。
+
+維護現有網站請直接使用下方「後續更新」，不必重新建立 Atlas、Blueprint 或展示帳號。第 1～4 節適用於從零部署另一套環境。
+
 ## 免費版的範圍
 
-- 可用：三角色登入、課程及修課名單、人工逐字稿、YouTube 課程影片、原文檢索與時間引用、問答歷史、公告、個人資料、回報。
+- 免費設定支援的產品流程：三角色登入、課程及修課名單、人工逐字稿、YouTube 課程影片、原文檢索與時間引用、問答歷史、公告、個人資料、回報。此清單描述實作範圍，完整線上學習流程仍需逐項驗收。
 - 帳號、課程、逐字稿、問答、頭像與回報截圖存於 Atlas，不依賴 Render 本機磁碟。
 - Render 免費主機會休眠，首次開啟可能需要等待喚醒；資源及每月額度有限。演示前先開網站，確認登入與課程頁可操作。不以定時 ping 規避免費限制。
 - **不開啟本機影片上傳與 Whisper**：免費主機沒有持久磁碟，`WHISPER_ENABLED=0`。`DEPLOYMENT_PROFILE=free` 會拒絕啟用此功能；如需影片檔案持久保存，應另接物件儲存並驗收。
@@ -58,6 +64,30 @@ GitHub Pages 只提供靜態檔案，不能執行 Express、登入驗證或 Mong
 6. 將 GitHub 專案網址和實際 HTTPS 網址記錄於交付文件。QR code 必須編碼已驗證的正式網址；不要用 localhost、雲端私人預覽或尚未建立的範例網址。
 
 `autoDeployTrigger: off` 避免未經驗收的推送直接更新網站；後續合併後在 Render 手動部署。免費額度與方案可能變更，請以當下儀表板為準。官方說明：<https://render.com/docs/free>、<https://www.mongodb.com/docs/atlas/reference/free-shared-limitations/>。
+
+## 後續更新現有網站
+
+1. 程式變更合併到 GitHub `main` 後，在 Render 開啟既有的 **focusflow** 服務。
+2. 點 **Manual Deploy → Deploy latest commit**。網站不會只因 GitHub 已更新就自動換版。
+3. 等待部署成功，確認顯示的 commit 與預期版本相符，再檢查 `/health`、一般入口與 `/admin`。
+4. 驗證修改涉及的角色與流程；僅看到 HTTP 200 不代表登入與課程學習均已正常。
+
+只有 README、`docs/` 或驗收紀錄更新時，不需要重新部署應用。更新時保留 `MONGODB_URI`、`MONGODB_DB_NAME` 與 `JWT_SECRET`，不重新 seed 或建立另一套空資料庫。已有管理員時，修改初始 `ADMIN_PASSWORD` 不會重設該使用者原密碼。
+
+Render 的 `ADMIN_EMAIL`／`ADMIN_PASSWORD` 是首次啟動網站用；雲端建帳工具的 `FOCUSFLOW_ADMIN_EMAIL`／`FOCUSFLOW_ADMIN_PASSWORD` 是登入既有網站的安全綁定。兩組用途不同，工具設定見 [帳號管理](provision-users.md)，不要把這些私密值放進儲存庫。
+
+## 部署失敗排查
+
+| 現象 | 檢查方向 |
+|---|---|
+| 無法連線 Atlas／伺服器選擇逾時 | 確認 URI、資料庫使用者與密碼，以及 Render 當下列出的 outbound IP／CIDR 已在 Atlas 放行；等待清單 Active 再部署 |
+| 初始管理員密碼驗證失敗 | 首次啟動用的密碼須至少 12 字元、最多 72 UTF-8 bytes；這不是一般建帳表單的 8 字元下限 |
+| 已部署但仍是舊介面 | 確認 Render 部署 commit；`autoDeployTrigger` 已關閉，需要手動部署，再重新載入頁面 |
+| 初始公開示範帳號被拒絕 | 正式資料庫不可含 README 三個 `@focusflow.local` 帳號；確認選對資料庫，不移除啟動保護 |
+| Whisper／上傳不可用 | 免費部署刻意停用，維持 `WHISPER_ENABLED=0`；改用人工逐字稿與 YouTube ID |
+| Cloud 工具出現 CONNECT 403 | 先確認是否為雲端出網政策拒絕；這與 Render 網站回傳 403 不同，也不代表 Atlas 放行失敗 |
+
+錯誤日誌可保留時間與訊息，但分享前遮住資料庫 URI、密碼、Token 及金鑰。
 
 ## 本機驗證部署映像
 

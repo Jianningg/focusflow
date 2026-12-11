@@ -6,8 +6,11 @@
 - 程式碼：<https://github.com/Jianningg/focusflow>（目前為私人儲存庫；老師需有權限才能查看）
 - [展示 QR code（PNG）](../artifacts/focusflow-qr.png)／[列印用 SVG](../artifacts/focusflow-qr.svg)
 - [30 秒中文配音操作影片](../artifacts/focusflow-demo-v2.mp4)
+- [三角色操作指南](user-guide.md)／[既有網站更新方式](deployment.md#後續更新現有網站)
 
 QR code 指向一般網站首頁，供教師與學生登入；不包含管理員帳密、登入 Token 或資料庫連線字串。已使用獨立條碼解碼器驗證 PNG 內容精確等於網站首頁網址，見 `artifacts/qr-evidence.json`。
+
+網站首頁不是公開免登入的課程列表。觀看課程需要對應角色的帳號，學生還需由教師指派已發布的課程。展示信箱與密碼交付方式見 [正式站帳號管理](provision-users.md)；本機示範資料不會自動出現在線上。
 
 ## 驗收狀態 — 2026-12-11
 
