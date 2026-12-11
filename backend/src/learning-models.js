@@ -49,6 +49,9 @@ export const Faq = model(
     answer: String,
     citations: [Schema.Types.Mixed],
     mode: String,
+    retrieval: String,
+    question: String,
+    questionEmbedding: { type: [Number], default: undefined },
   },
   [[{ course: 1, key: 1, revision: 1 }, { unique: true }]],
 );

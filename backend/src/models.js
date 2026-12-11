@@ -45,6 +45,7 @@ export const Video = model("Video", {
   duration: Number,
   error: String,
   attempt: { type: Number, default: 0 },
+  processingStartedAt: Date,
 });
 export const Segment = model("Segment", {
   course: String,
@@ -52,6 +53,8 @@ export const Segment = model("Segment", {
   start: Number,
   end: Number,
   text: String,
+  embedding: { type: [Number], default: undefined },
+  embeddingModel: String,
 });
 export const Message = model(
   "Message",
@@ -62,6 +65,8 @@ export const Message = model(
     answer: String,
     citations: [Schema.Types.Mixed],
     mode: String,
+    retrieval: String,
+    cached: Boolean,
     requestId: String,
     conversationId: String,
   },

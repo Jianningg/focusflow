@@ -27,6 +27,8 @@ import { auth, staff, wrap, fail } from "./auth.js";
 import { courseAccess } from "./courses.js";
 import { validateQuestion, retrieve } from "./policy.js";
 import { generateAnswer } from "./ai-provider.js";
+import { embedTexts, embeddingsEnabled, cosine, embeddingModel } from "./embeddings.js";
+import { semanticRetrieve } from "./retrieval.js";
 const delay = promisify(setTimeout);
 const uid = (user) => String(user._id);
 const videoQuery = (course) => ({
@@ -347,58 +349,111 @@ export async function askQuestion({
       ...videoQuery(course._id),
       status: "completed",
     }).select("-path");
-    const segments = await Segment.find({
-      video: { $in: videos.map((v) => String(v._id)) },
-    })
+    const videoIds = videos.map((v) => String(v._id));
+    const segments = await Segment.find({ video: { $in: videoIds } })
+      .select("-embedding")
       .sort({ video: 1, start: 1 })
       .lean();
-    const evidence = retrieve(question, segments).map((s) => ({
-      video: s.video,
-      title: videos.find((v) => String(v._id) === s.video)?.title || "影片",
-      start: s.start,
-      end: s.end,
-      text: s.text,
-    }));
     const revision = digest(
       segments.map((s) => [s._id, s.text, s.start, s.end]),
     );
     const key = digest({ question, mode });
-    // Extractive cache contains only source text; revision changes invalidate all prior evidence.
-    let cached =
-      mode === "extractive"
-        ? await Faq.findOne({ course: String(course._id), key, revision })
-        : null;
-    let answer = cached?.answer;
-    if (!answer) {
-      if (!evidence.length)
-        answer =
-          "教材中沒有足夠資料回答此問題。" +
-          (mode === "extractive" ? "（課程片段檢索，未使用生成式 AI）" : "");
-      else if (mode === "extractive")
+    const courseKey = String(course._id);
+    // Gemini answers depend on history, so only history-free questions use the cache (FR-16).
+    const cacheAllowed = mode === "extractive" || !conversation;
+    let queryVector = null;
+    if (
+      mode === "gemini" &&
+      segments.length &&
+      embeddingsEnabled() &&
+      !(await Segment.exists({
+        video: { $in: videoIds },
+        "embedding.0": { $exists: false },
+      }))
+    )
+      [queryVector] = await embedTexts([question], "RETRIEVAL_QUERY");
+    let cached = cacheAllowed
+      ? await Faq.findOne({ course: courseKey, key, revision }).lean()
+      : null;
+    if (!cached && cacheAllowed && queryVector) {
+      const threshold = Number(process.env.FAQ_SIMILARITY || 0.95);
+      let best = null;
+      for (const faq of await Faq.find({
+        course: courseKey,
+        revision,
+        mode,
+        "questionEmbedding.0": { $exists: true },
+      }).lean()) {
+        const score = cosine(queryVector, faq.questionEmbedding);
+        if (score >= threshold && (!best || score > best.score))
+          best = { ...faq, score };
+      }
+      cached = best;
+    }
+    const refusal =
+      "教材中沒有足夠資料回答此問題。" +
+      (mode === "extractive" ? "（課程片段檢索，未使用生成式 AI）" : "");
+    let answer, citations, retrieval;
+    if (cached) {
+      ({ answer, citations } = cached);
+      retrieval = cached.retrieval || "keyword";
+    } else {
+      const titleOf = (id) =>
+        videos.find((v) => String(v._id) === id)?.title || "影片";
+      const hits = queryVector
+        ? await semanticRetrieve(queryVector, videoIds, 15)
+        : retrieve(question, segments);
+      retrieval = queryVector ? "semantic" : "keyword";
+      const evidence = hits.map((s) => ({
+        video: s.video,
+        title: titleOf(s.video),
+        start: s.start,
+        end: s.end,
+        text: s.text,
+      }));
+      if (!evidence.length) {
+        answer = refusal;
+        citations = [];
+      } else if (mode === "extractive") {
         answer =
           "課程片段檢索（未使用生成式 AI）：\n" +
           evidence.map((s, i) => `[${i + 1}] ${s.text}`).join("\n");
-      else {
+        citations = evidence;
+      } else {
         const history = conversation
           ? await Message.find({
               conversationId: String(conversation._id),
               user: uid(user),
-              course: String(course._id),
+              course: courseKey,
             })
               .sort({ createdAt: -1 })
               .limit(10)
               .lean()
           : [];
-        ({ answer } = await generateAnswer({
+        const result = await generateAnswer({
           question,
           evidence,
           history: history.reverse(),
-        }));
+        });
+        answer = result.sufficient ? result.answer : refusal;
+        citations = result.sufficient
+          ? result.used.map((n) => evidence[n - 1])
+          : [];
       }
-      if (mode === "extractive" && evidence.length) {
+      // Refusals are never cached; cached entries carry only real sources.
+      if (cacheAllowed && citations.length) {
         await Faq.updateOne(
-          { course: String(course._id), key, revision },
-          { $setOnInsert: { answer, citations: evidence, mode } },
+          { course: courseKey, key, revision },
+          {
+            $setOnInsert: {
+              answer,
+              citations,
+              mode,
+              retrieval,
+              question,
+              ...(queryVector ? { questionEmbedding: queryVector } : {}),
+            },
+          },
           { upsert: true },
         );
       }
@@ -414,8 +469,10 @@ export async function askQuestion({
       course: String(course._id),
       question,
       answer,
-      citations: evidence,
+      citations,
       mode,
+      retrieval,
+      cached: Boolean(cached),
       requestId,
       conversationId: String(conversation._id),
     });
@@ -444,11 +501,47 @@ export function learningRoutes(r) {
   r.use(auth);
   uploadRoutes(r);
   r.post(
+    "/courses/:id/embeddings/backfill",
+    staff,
+    wrap(async (req, res) => {
+      const course = await courseAccess(req.user, validId(req.params.id));
+      if (!embeddingsEnabled()) fail(503, "Gemini 尚未設定，無法補建向量");
+      const videos = await Video.find(videoQuery(course._id)).select("_id");
+      const missing = await Segment.find({
+        video: { $in: videos.map((v) => String(v._id)) },
+        "embedding.0": { $exists: false },
+      })
+        .select("_id text")
+        .lean();
+      const vectors = missing.length
+        ? await embedTexts(
+            missing.map((s) => s.text),
+            "RETRIEVAL_DOCUMENT",
+          )
+        : [];
+      const model = embeddingModel();
+      if (missing.length)
+        await Segment.bulkWrite(
+          missing.map((s, i) => ({
+            updateOne: {
+              filter: { _id: s._id, "embedding.0": { $exists: false } },
+              update: { $set: { embedding: vectors[i], embeddingModel: model } },
+            },
+          })),
+        );
+      res.json({ updated: missing.length });
+    }),
+  );
+  r.post(
     "/courses/:id/videos",
     staff,
     wrap(async (req, res) => {
       const course = await courseAccess(req.user, validId(req.params.id));
       const { title, youtubeId, duration, segments } = req.body;
+      if (req.body.auto === true)
+        return res
+          .status(201)
+          .json({ video: await queueExternalVideo(course, title, youtubeId) });
       if (
         typeof title !== "string" ||
         !title.trim() ||
@@ -498,13 +591,15 @@ export function learningRoutes(r) {
       try {
         await claimVideo(String(course._id), youtubeId, String(video._id));
         await Segment.insertMany(
-          segments.map((s) => ({
-            course: String(course._id),
-            video: String(video._id),
-            start: s.start,
-            end: s.end,
-            text: s.text.trim(),
-          })),
+          await withEmbeddings(
+            segments.map((s) => ({
+              course: String(course._id),
+              video: String(video._id),
+              start: s.start,
+              end: s.end,
+              text: s.text.trim(),
+            })),
+          ),
         );
         video.status = "completed";
         await video.save();
@@ -596,9 +691,9 @@ export function learningRoutes(r) {
     wrap(async (req, res) => {
       const video = await accessibleVideo(req.user, req.params.id);
       res.json({
-        segments: await Segment.find({ video: String(video._id) }).sort({
-          start: 1,
-        }),
+        segments: await Segment.find({ video: String(video._id) })
+          .select("-embedding")
+          .sort({ start: 1 }),
       });
     }),
   );
@@ -759,6 +854,93 @@ function validateTranscript(duration, segments) {
   )
     fail(400, "無效的辨識時間戳或逐字稿");
 }
+// Adds document vectors when Gemini is configured; without a key the
+// transcript stays usable through keyword retrieval.
+async function withEmbeddings(docs) {
+  if (!embeddingsEnabled() || !docs.length) return docs;
+  const vectors = await embedTexts(
+    docs.map((d) => d.text),
+    "RETRIEVAL_DOCUMENT",
+  );
+  const model = embeddingModel();
+  return docs.map((d, i) => ({
+    ...d,
+    embedding: vectors[i],
+    embeddingModel: model,
+  }));
+}
+const externalPipeline = () => process.env.EXTERNAL_PIPELINE === "github";
+const STALE_MS = 2 * 3600 * 1000;
+// Asks GitHub Actions to transcribe; without a token the video waits for a
+// manual "Run workflow". Failure to dispatch never loses the queued video.
+async function dispatchTranscription(video) {
+  const tokenValue = process.env.GITHUB_DISPATCH_TOKEN;
+  if (!tokenValue) return "未設定自動觸發；請到 GitHub Actions 手動執行轉錄";
+  const repo = process.env.GITHUB_REPOSITORY || "Jianningg/focusflow";
+  try {
+    const response = await fetch(
+      `https://api.github.com/repos/${repo}/dispatches`,
+      {
+        method: "POST",
+        headers: {
+          Accept: "application/vnd.github+json",
+          Authorization: `Bearer ${tokenValue}`,
+          "Content-Type": "application/json",
+          "X-GitHub-Api-Version": "2022-11-28",
+        },
+        signal: AbortSignal.timeout(15000),
+        body: JSON.stringify({
+          event_type: "transcribe-video",
+          client_payload: { video: String(video._id) },
+        }),
+      },
+    );
+    if (!response.ok)
+      return `無法觸發 GitHub Actions（HTTP ${response.status}）；請手動執行轉錄`;
+    return "";
+  } catch {
+    return "無法連線 GitHub；請手動執行轉錄";
+  }
+}
+async function queueExternalVideo(course, title, youtubeId) {
+  if (!externalPipeline()) fail(503, "自動逐字稿尚未設定；可改用人工逐字稿模式");
+  if (typeof title !== "string" || !title.trim() || title.length > 200)
+    fail(400, "影片標題為必填");
+  if (typeof youtubeId !== "string" || !/^[-\w]{11}$/.test(youtubeId))
+    fail(400, "自動逐字稿需要有效的 YouTube ID");
+  await Video.init();
+  const video = await Video.create({
+    course: String(course._id),
+    title: title.trim(),
+    youtubeId,
+    status: "queued",
+  });
+  try {
+    await claimVideo(String(course._id), youtubeId, String(video._id));
+  } catch (error) {
+    await Video.deleteOne({ _id: video._id });
+    throw error;
+  }
+  const warning = await dispatchTranscription(video);
+  if (warning) {
+    video.error = warning;
+    await video.save();
+  }
+  return video.toObject();
+}
+export async function recoverExternalJobs() {
+  await Video.updateMany(
+    {
+      status: "processing",
+      path: { $exists: false },
+      processingStartedAt: { $lt: new Date(Date.now() - STALE_MS) },
+    },
+    {
+      $set: { status: "failed", error: "外部語音辨識逾時；請重試此影片" },
+      $unset: { processingStartedAt: 1 },
+    },
+  );
+}
 async function finishVideo(id, result) {
   const video = await Video.findById(validId(id));
   if (!video) fail(404, "找不到影片");
@@ -789,16 +971,29 @@ async function finishVideo(id, result) {
   }
   try {
     if (result.status === "completed") {
-      await Segment.deleteMany({ video: String(video._id) });
-      await Segment.insertMany(
-        result.segments.map((s) => ({
-          course: video.course,
-          video: String(video._id),
-          start: s.start,
-          end: s.end,
-          text: s.text.trim(),
-        })),
-      );
+      let docs;
+      try {
+        docs = await withEmbeddings(
+          result.segments.map((s) => ({
+            course: video.course,
+            video: String(video._id),
+            start: s.start,
+            end: s.end,
+            text: s.text.trim(),
+          })),
+        );
+      } catch (error) {
+        // Never mark a video searchable without its vectors (NFR-06).
+        result = {
+          ...result,
+          status: "failed",
+          error: "向量化失敗：" + (error.message || "未知錯誤"),
+        };
+      }
+      if (docs) {
+        await Segment.deleteMany({ video: String(video._id) });
+        await Segment.insertMany(docs);
+      }
     }
     const updated = await Video.findOneAndUpdate(
       { _id: video._id, status: "processing", attempt: result.attempt },
@@ -809,6 +1004,7 @@ async function finishVideo(id, result) {
             ? {
                 duration: result.duration,
                 transcriptSource: "faster-whisper",
+                processingStartedAt: null,
                 error: "",
               }
             : { error: String(result.error || "語音辨識失敗").slice(0, 500) }),
@@ -848,21 +1044,51 @@ async function finishVideo(id, result) {
     throw error;
   }
 }
+function requireProcessingSecret(req) {
+  const expected = process.env.PROCESSING_SECRET;
+  if (!expected || expected.length < 24) fail(503, "辨識回報尚未設定");
+  const actual = req.headers["x-processing-secret"];
+  if (
+    typeof actual !== "string" ||
+    !crypto.timingSafeEqual(
+      crypto.createHash("sha256").update(actual).digest(),
+      crypto.createHash("sha256").update(expected).digest(),
+    )
+  )
+    fail(401, "辨識回報驗證失敗");
+}
 export function learningPipelineRoutes(r) {
+  r.post(
+    "/pipeline/videos/:id/claim",
+    wrap(async (req, res) => {
+      requireProcessingSecret(req);
+      await recoverExternalJobs();
+      const video = await Video.findOneAndUpdate(
+        {
+          _id: validId(req.params.id),
+          status: "queued",
+          path: { $exists: false },
+          youtubeId: { $type: "string" },
+        },
+        {
+          $set: { status: "processing", error: "", processingStartedAt: new Date() },
+          $inc: { attempt: 1 },
+        },
+        { returnDocument: "after" },
+      );
+      if (!video) fail(409, "影片不在待處理狀態");
+      res.json({
+        video: String(video._id),
+        attempt: video.attempt,
+        youtubeId: video.youtubeId,
+        title: video.title,
+      });
+    }),
+  );
   r.post(
     "/pipeline/videos/:id/result",
     wrap(async (req, res) => {
-      const expected = process.env.PROCESSING_SECRET;
-      if (!expected || expected.length < 24) fail(503, "辨識回報尚未設定");
-      const actual = req.headers["x-processing-secret"];
-      if (
-        typeof actual !== "string" ||
-        !crypto.timingSafeEqual(
-          crypto.createHash("sha256").update(actual).digest(),
-          crypto.createHash("sha256").update(expected).digest(),
-        )
-      )
-        fail(401, "辨識回報驗證失敗");
+      requireProcessingSecret(req);
       const video = await finishVideo(req.params.id, req.body);
       const safe = video.toObject();
       delete safe.path;
@@ -1114,18 +1340,28 @@ function uploadRoutes(r) {
       const video = await Video.findById(validId(req.params.id));
       if (!video) fail(404, "找不到影片");
       await courseAccess(req.user, video.course);
-      if (process.env.WHISPER_ENABLED !== "1") fail(503, "語音辨識尚未設定");
-      if (!video.path) fail(400, "此影片沒有可重試的本機來源");
+      const external = !video.path && video.youtubeId && externalPipeline();
+      if (!external) {
+        if (process.env.WHISPER_ENABLED !== "1") fail(503, "語音辨識尚未設定");
+        if (!video.path) fail(400, "此影片沒有可重試的本機來源");
+      }
       const updated = await Video.findOneAndUpdate(
         { _id: video._id, status: "failed" },
         { $set: { status: "queued", error: "" } },
         { returnDocument: "after" },
       );
       if (!updated) fail(409, "只有失敗影片可重試");
+      if (external) {
+        const warning = await dispatchTranscription(updated);
+        if (warning) {
+          updated.error = warning;
+          await updated.save();
+        }
+      }
       const safe = updated.toObject();
       delete safe.path;
       res.json({ video: safe });
-      runLearningWorker().catch(() => {});
+      if (!external) runLearningWorker().catch(() => {});
     }),
   );
 }
