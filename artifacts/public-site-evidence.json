@@ -1,0 +1,71 @@
+{
+  "verifiedAt": "2026-12-11T07:22:13.096Z",
+  "origin": "https://focusflow-uil8.onrender.com",
+  "checks": [
+    {
+      "path": "/health",
+      "status": 200
+    },
+    {
+      "path": "/",
+      "status": 200
+    },
+    {
+      "path": "/assets/index-C2wQiuwu.js",
+      "status": 200
+    },
+    {
+      "path": "/admin",
+      "status": 200
+    },
+    {
+      "path": "/assets/index-C2wQiuwu.js",
+      "status": 200
+    },
+    {
+      "path": "/api/v1/auth/me",
+      "status": 401
+    },
+    {
+      "path": "/api/v1/courses",
+      "status": 401
+    }
+  ],
+  "health": {
+    "database": "connected",
+    "stage": "production",
+    "providers": {
+      "gemini": {
+        "configured": false,
+        "available": false,
+        "status": "unconfigured",
+        "detail": "尚未設定，生成式回答與腳本不可用"
+      },
+      "youtube": {
+        "configured": false,
+        "available": false,
+        "status": "unconfigured",
+        "detail": "尚未設定，無法驗證短片發布"
+      },
+      "youtubeUpload": {
+        "configured": false,
+        "available": false,
+        "status": "unconfigured",
+        "detail": "尚未設定 OAuth，無法上傳或設定公開狀態"
+      },
+      "line": {
+        "configured": false,
+        "available": false,
+        "status": "unconfigured",
+        "detail": "尚未設定官方帳號"
+      },
+      "smtp": {
+        "configured": false,
+        "available": false,
+        "status": "unconfigured",
+        "detail": "尚未設定，忘記密碼不可用"
+      }
+    }
+  },
+  "scope": "Public HTTPS, built client assets, database readiness and unauthenticated access rejection only; no signed-in workflows tested"
+}

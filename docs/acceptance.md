@@ -46,7 +46,7 @@ Gemini、LINE、YouTube、SMTP尚無可用服務設定；Faster-Whisper模型尚
 
 使用Superpowers的規劃、TDD、系統除錯、平行代理與完成前驗證，並參考Matt Pocock TDD／review指引。獨立審查發現的鎖定競態、入口隔離、程序關閉、重複掛載、重設碼並行、刪除清理已補回歸並修正。代理後續遇到用量限制，最後整合改由主代理自查；不宣稱有完整獨立發布審查。
 
-實作者決定：採Mongoose9取代8以修補驅動漏洞；維持已同意的本機優先方案；使用自製教材及明確原文模式錄影；保留未接通功能清單。其後使用者已授權 PR #1 合併並要求公開部署；其後已依使用者選擇完成免費 Render＋Atlas 部署設定，使用者確認部署成功及管理員登入，並提供 https://focusflow-uil8.onrender.com/；代理端公開HTTP檢查仍待出網設定套用。與手冊的完整正式功能仍有上述差距，需後續開發及外部驗收。
+實作者決定：採Mongoose9取代8以修補驅動漏洞；維持已同意的本機優先方案；使用自製教材及明確原文模式錄影；保留未接通功能清單。其後使用者已授權 PR #1 合併並要求公開部署；其後已依使用者選擇完成免費 Render＋Atlas 部署設定，使用者確認部署成功及管理員登入，並提供 https://focusflow-uil8.onrender.com/；代理端其後已通過公開 HTTPS 與兩種展示角色登入檢查，實際範圍另記於 docs/live-site.md。與手冊的完整正式功能仍有上述差距，需後續開發及外部驗收。
 
 ## 示範影片重做
 
@@ -62,8 +62,8 @@ Gemini、LINE、YouTube、SMTP尚無可用服務設定；Faster-Whisper模型尚
 
 使用者選擇 Master UI 預設灰白風格並核准設計。採固定 `@master/ui@2.4.0` 的 standalone CSS 與原生控制項；管理員使用者名單／表單優先、支援搜尋與角色篩選，服務及公告使用原生展開區塊。教師與學生的空白課程依角色提供下一步提示，手機版可正常操作。設計及實作計畫在 `docs/superpowers/`。
 
-本機 Node 測試增至 56 項（含安全代建工具），Python 3 項，既有三角色 E2E、3 項新增 onboarding 場景與 2 項載入／失敗／重試回歸通過；正式站代建仍需套用出網設定與安全管理員綁定，不能將本機測試產生的帳號說成正式站帳號。Master UI 契約檢查為 0 errors；仍有40 項既有相容樣式的 material-override／hand-made-material 警告。這些舊規則被置於較低層的 legacy layer，尚未宣稱所有舊頁都完成嚴格的 Master UI 元件遷移。
+本機 Node 測試增至 56 項（含安全代建工具），Python 3 項，既有三角色 E2E、3 項新增 onboarding 場景與 2 項載入／失敗／重試回歸通過；正式站已於設定套用後建立教師、學生展示帳號並驗證登入與角色存取，證據另存 `artifacts/live-account-evidence.json`；本機測試仍不等於完整線上學習驗收。Master UI 契約檢查為 0 errors；仍有40 項既有相容樣式的 material-override／hand-made-material 警告。這些舊規則被置於較低層的 legacy layer，尚未宣稱所有舊頁都完成嚴格的 Master UI 元件遷移。
 
-新版影片重新實錄灰白介面的原文提問、引用跳轉及教師教材狀態，保留中文合成配音與繁體字幕。實檔驗證為 30.000 秒、1920×1080、立體聲，音量非靜音且未削波；`artifacts/master-ui-video-contact.png` 提供分鏡檢視。這些都是本機驗收，Render 尚需手動部署新應用版本。
+新版影片重新實錄灰白介面的原文提問、引用跳轉及教師教材狀態，保留中文合成配音與繁體字幕。實檔驗證為 30.000 秒、1920×1080、立體聲，音量非靜音且未削波；`artifacts/master-ui-video-contact.png` 提供分鏡檢視。影片是本機實錄；使用者其後已完成 Render 手動部署，代理也確認線上 JS／CSS 與新版建置相符。
 
 獨立審查指出課程載入失敗仍顯示空白課程、名單讀取失敗持續顯示等待的問題；已透過兩項先失敗再通過的瀏覽器案例修正，並提供實際重試。決策及保留項目詳見 `docs/superpowers/reviews/2026-12-11-master-ui.md`。
