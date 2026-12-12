@@ -7,7 +7,7 @@
 - [展示 QR code（PNG）](../artifacts/focusflow-qr.png)／[列印用 SVG](../artifacts/focusflow-qr.svg)
 - [三角色操作指南](user-guide.md)／[既有網站更新方式](deployment.md#後續更新現有網站)
 - [正式站示範課程與範例問題](demo-courses.md)：展示學生已加入 3 門影片示範課（南臺 OCW《資料庫設計》）。
-- [展示影片錄製腳本](demo-video-script.md)
+- [展示影片](demo-video-script.md)（本機示範環境錄製，教材與 AI 回答為模擬資料）
 
 QR code 指向一般網站首頁，供教師與學生登入；不包含管理員帳密、登入 Token 或資料庫連線字串。已使用獨立條碼解碼器驗證 PNG 內容精確等於網站首頁網址，見 `artifacts/qr-evidence.json`。
 
