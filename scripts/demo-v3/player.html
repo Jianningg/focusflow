@@ -1,0 +1,4 @@
+<!doctype html><html><head><meta charset="utf-8"><style>html,body{margin:0;height:100%;background:#111}video{width:100%;height:100%;object-fit:contain;display:block}</style></head>
+<body><video id="v" src="/ffdemo/lecture.mp4" muted playsinline preload="auto"></video>
+<script>const q=new URLSearchParams(location.search),v=document.getElementById('v');
+v.addEventListener('loadedmetadata',()=>{v.currentTime=Number(q.get('start')||0)+0.05;if(q.get('autoplay')==='1')v.play();});</script></body></html>
