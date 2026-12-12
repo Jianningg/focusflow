@@ -66,7 +66,9 @@ export async function generateAnswer({ question, evidence, history = [] }) {
             ],
             generationConfig: {
               temperature: 0.1,
-              maxOutputTokens: 1200,
+              // Thinking tokens count toward this limit; 1200 cut off broad
+              // answers mid-JSON on gemini-3.5-flash (seen 2026-12-12).
+              maxOutputTokens: 8192,
               ...(thinkingLevel ? { thinkingConfig: { thinkingLevel } } : {}),
               responseMimeType: "application/json",
               responseSchema: {
@@ -102,7 +104,8 @@ export async function generateAnswer({ question, evidence, history = [] }) {
   } catch {
     fail(503, "Gemini 回應格式不符");
   }
-  const text = payload.candidates?.[0]?.content?.parts
+  const candidate = payload.candidates?.[0];
+  const text = candidate?.content?.parts
     ?.map((p) => p.text || "")
     .join("")
     .trim();
@@ -111,6 +114,8 @@ export async function generateAnswer({ question, evidence, history = [] }) {
   try {
     parsed = JSON.parse(text);
   } catch {
+    if (candidate?.finishReason === "MAX_TOKENS")
+      fail(503, "Gemini 回答過長被截斷，未扣除提問次數，請把問題問得更具體");
     fail(503, "Gemini 回答格式不符，未扣除提問次數");
   }
   const used = [
