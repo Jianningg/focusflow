@@ -1,0 +1,27 @@
+{
+  "checkedAt": "2026-12-12T08:32:00Z",
+  "site": "https://focusflow-uil8.onrender.com",
+  "deployedCommit": "349add8 (PR #11; Render Manual Deploy by owner)",
+  "render": {
+    "EXTERNAL_PIPELINE": "gemini",
+    "GEMINI_MODEL": "gemini-3.5-flash (was gemini-2.5-flash, which returned 404 for this key)",
+    "GEMINI_EMBEDDING_MODEL": "gemini-embedding-001",
+    "ADMIN_PASSWORD": "removed (only used when no admin exists)"
+  },
+  "method": "Claude desktop built-in browser; owner typed the passwords, Claude used the signed-in session. No passwords recorded.",
+  "transcription": [
+    { "course": "6b1c26831eea982bdddd5a54", "video": "6b1c26841eea982bdddd5a55", "youtube": "m1b_UbUKcng", "status": "completed", "transcriptSource": "gemini-youtube", "segments": 20, "duration": 701 },
+    { "course": "6b1c26851eea982bdddd5a56", "video": "6b1c26861eea982bdddd5a57", "youtube": "jSlvVW8X6TE", "status": "completed", "transcriptSource": "gemini-youtube", "segments": 35, "duration": 1505 },
+    { "course": "6b1c26871eea982bdddd5a58", "video": "6b1c26891eea982bdddd5a59", "youtube": "jh3mm9RMSSI", "status": "completed", "transcriptSource": "gemini-youtube", "segments": 5, "duration": 205.5, "note": "YouTube shows 2:43; Gemini timestamps run past the real end" }
+  ],
+  "player": "YouTube embed played after PR #11 (Referrer-Policy strict-origin-when-cross-origin); before it showed error 153",
+  "studentQuestions": [
+    { "course": "資料庫系統概觀", "question": "資料庫提供哪四種基本操作？", "http": 200, "mode": "gemini", "retrieval": "semantic", "citations": 4, "note": "served from similar-question FAQ cache (teacher asked the same question earlier)", "citationClick": "00:56 citation set player to ?start=56, 00:56 / 11:41" },
+    { "course": "資料架構的發展", "question": "什麼是無綱要架構？", "http": 200, "mode": "gemini", "retrieval": "semantic", "cached": false, "citations": 2 },
+    { "course": "SQL 資料庫語言", "question": "SQL 是什麼？", "http": 200, "mode": "gemini", "retrieval": "semantic", "cached": false, "citations": 3 }
+  ],
+  "failures": [
+    { "course": "資料庫系統概觀", "question": "資料庫系統有哪些優點？", "http": 503, "error": "Gemini 回答格式不符，未扣除提問次數", "repeat": 2, "suspectedCause": "maxOutputTokens 1200 includes thinking tokens; reply cut off mid-JSON. Fix raises it to 8192 (not yet verified live)." }
+  ],
+  "publishing": "3 new video courses published 2026-12-12; descriptions changed from Whisper to Gemini. Old 3 text courses still published, not archived."
+}
