@@ -9,7 +9,8 @@
 - 引用編號與標頭（PR：引用編號對齊）：Gemini 答案中的 [S11] 會依首次出現順序改寫為 [1]、[2]…，引用按鈕前面顯示相同編號；答案提到但 used 沒列的片段也會列為引用，超出範圍的編號會刪掉。助教標頭依模式顯示，Gemini 模式顯示「生成式 AI 回答（Gemini）」。LINE 來源清單也加上編號。修正前已存的舊回答（含 FAQ 快取）文字仍是 [S11]，不會自動改寫。已部署。
 - SQL 影片時間偏晚是**資料問題**：程式照存 Gemini 回傳的時間戳（`transcribe-gemini.js` 的 `normalizeTranscript` 只排序、過濾、取 max(duration, 最後一段 end)，不會加時間）。該影片 5 段、最後一段結束 205.5 秒，但實長 163 秒，是 Gemini 估計時間超出影片。程式端拿不到影片真實長度（YouTube Data API 未設定），所以沒有自動校正。可選做法：教師手動修正這 5 段時間，或之後改用更精確的轉錄方式再重跑；都需使用者決定。
 - demo 文件已更新為影片課現況（README、`docs/demo-courses.md`、`docs/demo-video-courses.md`、`docs/live-site.md`、`docs/user-guide.md`、`docs/acceptance.md`）。
-- 尚未做：封存舊 3 門文字課（不刪除）、重錄展示影片（腳本與步驟見 `docs/demo-video-script.md`，需要使用者登入正式站錄影）。
+- 舊 3 門文字課已封存（未刪除）。
+- 尚未做：重錄展示影片（腳本與步驟見 `docs/demo-video-script.md`，需要使用者登入正式站錄影）。
 - 雲端 Claude 環境連不到正式站（代理 403），要用使用者桌面 app 的內建瀏覽器；正式站密碼一律由使用者自己輸入。
 
 以下「接續起點」以後是 2026-12-11 的歷史紀錄，部分已過時（例如文字課、Whisper、GitHub Actions 轉錄），以本節為準。

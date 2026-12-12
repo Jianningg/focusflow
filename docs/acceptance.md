@@ -54,7 +54,7 @@
 
 本機可播放自製 45 秒影片並示範時間跳轉與 80% 完成紀錄。免費正式站使用 `DEPLOYMENT_PROFILE=free`、`WHISPER_ENABLED=0`，停用依賴暫存磁碟的影片上傳與處理；教師改用有權展示的 YouTube 影片 ID 及人工逐字稿。YouTube 觀看進度尚未同步。這些差別不是把本機資料庫上傳到 Atlas 就能解決。
 
-正式站另以 Gemini 讀 YouTube 產生逐字稿，影片課可示範播放與時間跳轉。正式展示教師及學生已建立，密碼私下交付，不在 GitHub。展示學生已指派至 3 門 [影片示範課](demo-courses.md)（舊文字課待封存）；其他新帳號仍需教師另行指派及發布。詳見 [帳號管理](provision-users.md) 及 [上線說明](live-site.md)。
+正式站另以 Gemini 讀 YouTube 產生逐字稿，影片課可示範播放與時間跳轉。正式展示教師及學生已建立，密碼私下交付，不在 GitHub。展示學生已指派至 3 門 [影片示範課](demo-courses.md)（舊文字課已封存）；其他新帳號仍需教師另行指派及發布。詳見 [帳號管理](provision-users.md) 及 [上線說明](live-site.md)。
 
 ## 未完成或待真實服務驗收
 
