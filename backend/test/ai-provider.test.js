@@ -50,7 +50,7 @@ test("a slow answer within the timeout succeeds", async () => {
   const calls = [];
   global.fetch = slowFetch(200, calls);
   const result = await generateAnswer({ question: "主鍵？", evidence });
-  assert.deepEqual(result, { sufficient: true, answer: "主鍵 [S1]", used: [1] });
+  assert.deepEqual(result, { sufficient: true, answer: "主鍵 [1]", used: [1] });
   assert.equal(calls.length, 1);
 });
 
@@ -113,4 +113,30 @@ test("a reply cut off at the token limit says so and costs no quota", async () =
     assert.match(e.message, /未扣除/);
     return true;
   });
+});
+
+// The screen lists citations as 1, 2, 3…; the answer must use the same numbers.
+const reply = (payload) => async () =>
+  Response.json({ candidates: [{ content: { parts: [{ text: JSON.stringify(payload) }] } }] });
+const many = Array.from({ length: 12 }, (_, i) => ({ title: "v", start: i * 10, end: i * 10 + 10, text: `片段${i + 1}` }));
+
+test("source numbers in the answer are renumbered to match the citation list", async () => {
+  global.fetch = reply({ sufficient: true, answer: "甲 [S11]，乙 [S3]。", used: [3, 11] });
+  const result = await generateAnswer({ question: "？", evidence: many });
+  assert.equal(result.answer, "甲 [1]，乙 [2]。");
+  assert.deepEqual(result.used, [11, 3]);
+});
+
+test("grouped references are renumbered inside one bracket", async () => {
+  global.fetch = reply({ sufficient: true, answer: "甲 [S5, S2]；乙 [S2、S5]；丙【S7】", used: [2, 5, 7] });
+  const result = await generateAnswer({ question: "？", evidence: many });
+  assert.equal(result.answer, "甲 [1, 2]；乙 [2、1]；丙[3]");
+  assert.deepEqual(result.used, [5, 2, 7]);
+});
+
+test("cited-but-unlisted sources become citations; unknown numbers are dropped", async () => {
+  global.fetch = reply({ sufficient: true, answer: "甲 [S4]，乙 [S99]。", used: [6] });
+  const result = await generateAnswer({ question: "？", evidence: many });
+  assert.equal(result.answer, "甲 [1]，乙。");
+  assert.deepEqual(result.used, [4, 6]);
 });

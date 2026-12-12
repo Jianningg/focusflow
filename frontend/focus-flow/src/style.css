@@ -1149,6 +1149,11 @@ nav {
   padding: 4px 6px;
   border-radius: 4px;
 }
+.ff-citation-num {
+  flex-shrink: 0;
+  font-weight: 600;
+  color: #333333;
+}
 .ff-citation-arrow {
   transform: rotate(135deg);
   margin-left: auto;

@@ -5,7 +5,9 @@
 - PR #10、#11 已合併並部署：Render `EXTERNAL_PIPELINE=gemini`、`GEMINI_MODEL=gemini-3.5-flash`（原本設 2.5 導致轉錄 404）、已移除 `ADMIN_PASSWORD`。
 - 3 支影片由 Gemini 轉錄完成，3 門影片課**已發布**，說明改為「以 Gemini 自動產生」。學生在 3 門課各問一題都成功，點引用可跳到時間點。證據：`artifacts/live-video-courses-evidence.json`。
 - PR #11 修 YouTube 嵌入錯誤 153（helmet 預設 no-referrer）。
-- 已知問題：廣泛問題（「資料庫系統有哪些優點？」）回 503「格式不符」，推測是 maxOutputTokens 1200 含思考 token 被截斷；修正見 Gemini 截斷 PR，合併後需 Manual Deploy 並實測。SQL 影片實長 2:43，逐字稿時間標到 3:25。答案內的 [S11] 等編號與畫面引用清單沒有對應編號，學生看不出對應。助教標頭在 Gemini 模式仍顯示「課程片段檢索／未使用生成式 AI」。
+- 已知問題：廣泛問題（「資料庫系統有哪些優點？」）回 503「格式不符」，推測是 maxOutputTokens 1200 含思考 token 被截斷；修正見 Gemini 截斷 PR，合併後需 Manual Deploy 並實測。SQL 影片實長 2:43，逐字稿時間標到 3:25。
+- 引用編號與標頭（PR：引用編號對齊）：Gemini 答案中的 [S11] 會依首次出現順序改寫為 [1]、[2]…，引用按鈕前面顯示相同編號；答案提到但 used 沒列的片段也會列為引用，超出範圍的編號會刪掉。助教標頭依模式顯示，Gemini 模式顯示「生成式 AI 回答（Gemini）」。LINE 來源清單也加上編號。修正前已存的舊回答（含 FAQ 快取）文字仍是 [S11]，不會自動改寫。合併後需 Manual Deploy。
+- SQL 影片時間偏晚是**資料問題**：程式照存 Gemini 回傳的時間戳（`transcribe-gemini.js` 的 `normalizeTranscript` 只排序、過濾、取 max(duration, 最後一段 end)，不會加時間）。該影片 5 段、最後一段結束 205.5 秒，但實長 163 秒，是 Gemini 估計時間超出影片。程式端拿不到影片真實長度（YouTube Data API 未設定），所以沒有自動校正。可選做法：教師手動修正這 5 段時間，或之後改用更精確的轉錄方式再重跑；都需使用者決定。
 - 尚未做：封存舊 3 門文字課（不刪除）、更新 demo 文件、重製展示影片。
 - 雲端 Claude 環境連不到正式站（代理 403），要用使用者桌面 app 的內建瀏覽器；正式站密碼一律由使用者自己輸入。
 
