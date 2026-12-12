@@ -748,7 +748,10 @@ export const lineWebhook = wrap(async (req, res) => {
             response +=
               "\n來源：" +
               message.citations
-                .map((c) => `${c.title || "課程影片"} ${c.start}–${c.end} 秒`)
+                .map(
+                  (c, i) =>
+                    `[${i + 1}] ${c.title || "課程影片"} ${c.start}–${c.end} 秒`,
+                )
                 .join("；");
         }
       }

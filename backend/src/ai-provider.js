@@ -118,14 +118,38 @@ export async function generateAnswer({ question, evidence, history = [] }) {
       fail(503, "Gemini 回答過長被截斷，未扣除提問次數，請把問題問得更具體");
     fail(503, "Gemini 回答格式不符，未扣除提問次數");
   }
-  const used = [
-    ...new Set(
-      (Array.isArray(parsed.used) ? parsed.used : []).filter(
-        (n) => Number.isInteger(n) && n >= 1 && n <= evidence.length,
-      ),
-    ),
-  ].sort((a, b) => a - b);
-  const answer = typeof parsed.answer === "string" ? parsed.answer.trim() : "";
+  const { answer, used } = renumberCitations(
+    typeof parsed.answer === "string" ? parsed.answer.trim() : "",
+    Array.isArray(parsed.used) ? parsed.used : [],
+    evidence.length,
+  );
   const sufficient = parsed.sufficient === true && used.length > 0 && !!answer;
   return { sufficient, answer: sufficient ? answer : "", used };
+}
+
+// The model cites sources as [S1]..[Sn], but the screen lists only the cited
+// ones as 1, 2, 3. Rewrite the answer so its numbers match that list, in order
+// of first mention. `used` keeps source numbers (S-index) in citation order.
+const REF_GROUP = /[\[【]\s*(S\d+(?:\s*[,，、]\s*S\d+)*)\s*[\]】]/g;
+export function renumberCitations(answer, listed, count) {
+  const valid = (n) => Number.isInteger(n) && n >= 1 && n <= count;
+  const order = [];
+  const add = (n) => valid(n) && !order.includes(n) && order.push(n);
+  for (const [, group] of answer.matchAll(REF_GROUP))
+    for (const ref of group.match(/\d+/g)) add(Number(ref));
+  for (const n of [...listed].filter(valid).sort((a, b) => a - b)) add(n);
+  const rewritten = answer
+    .replace(REF_GROUP, (_, group) => {
+      const seps = group.match(/\s*[,，、]\s*/g) || [];
+      const nums = group
+        .match(/\d+/g)
+        .map(Number)
+        .filter(valid)
+        .map((n) => order.indexOf(n) + 1);
+      if (!nums.length) return "\u0000";
+      return `[${nums.map((n, i) => (i ? (seps[i - 1] ?? ", ") + n : n)).join("")}]`;
+    })
+    .replace(/\s*\u0000/g, "")
+    .trim();
+  return { answer: rewritten, used: order };
 }
