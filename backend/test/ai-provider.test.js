@@ -86,3 +86,31 @@ test("thinkingConfig is sent only when GEMINI_THINKING_LEVEL is set", async () =
   await generateAnswer({ question: "主鍵？", evidence });
   assert.deepEqual(calls[1].generationConfig.thinkingConfig, { thinkingLevel: "low" });
 });
+
+test("leaves room for thinking tokens so long answers are not cut off", async () => {
+  const calls = [];
+  global.fetch = async (url, options) => {
+    calls.push(JSON.parse(options.body));
+    return ok();
+  };
+  await generateAnswer({ question: "優點？", evidence });
+  assert.ok(calls[0].generationConfig.maxOutputTokens >= 8192);
+});
+
+test("a reply cut off at the token limit says so and costs no quota", async () => {
+  global.fetch = async () =>
+    Response.json({
+      candidates: [
+        {
+          finishReason: "MAX_TOKENS",
+          content: { parts: [{ text: '{"sufficient":true,"answer":"資料庫的優點' }] },
+        },
+      ],
+    });
+  await assert.rejects(generateAnswer({ question: "優點？", evidence }), (e) => {
+    assert.equal(e.status, 503);
+    assert.match(e.message, /截斷/);
+    assert.match(e.message, /未扣除/);
+    return true;
+  });
+});

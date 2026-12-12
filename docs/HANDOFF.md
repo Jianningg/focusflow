@@ -1,4 +1,13 @@
-# FocusFlow 交接 — 2026-12-11（台北）
+# FocusFlow 交接 — 2026-12-12（台北）
+
+## 最新狀態（2026-12-12 下午）
+
+- PR #10、#11 已合併並部署：Render `EXTERNAL_PIPELINE=gemini`、`GEMINI_MODEL=gemini-3.5-flash`（原本設 2.5 導致轉錄 404）、已移除 `ADMIN_PASSWORD`。
+- 3 支影片由 Gemini 轉錄完成，3 門影片課**已發布**，說明改為「以 Gemini 自動產生」。學生在 3 門課各問一題都成功，點引用可跳到時間點。證據：`artifacts/live-video-courses-evidence.json`。
+- PR #11 修 YouTube 嵌入錯誤 153（helmet 預設 no-referrer）。
+- 已知問題：廣泛問題（「資料庫系統有哪些優點？」）回 503「格式不符」，推測是 maxOutputTokens 1200 含思考 token 被截斷；修正見 Gemini 截斷 PR，合併後需 Manual Deploy 並實測。SQL 影片實長 2:43，逐字稿時間標到 3:25。答案內的 [S11] 等編號與畫面引用清單沒有對應編號，學生看不出對應。助教標頭在 Gemini 模式仍顯示「課程片段檢索／未使用生成式 AI」。
+- 尚未做：封存舊 3 門文字課（不刪除）、更新 demo 文件、重製展示影片。
+- 雲端 Claude 環境連不到正式站（代理 403），要用使用者桌面 app 的內建瀏覽器；正式站密碼一律由使用者自己輸入。
 
 ## 接續起點（2026-12-11 深夜更新）
 
