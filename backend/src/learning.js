@@ -705,6 +705,66 @@ export function learningRoutes(r) {
       });
     }),
   );
+  // Teachers correct estimated timestamps (e.g. Gemini times past the real
+  // video end). Only start/end change; text and embeddings are kept as is.
+  r.patch(
+    "/videos/:id/segments",
+    staff,
+    wrap(async (req, res) => {
+      const video = await Video.findById(validId(req.params.id));
+      if (!video) fail(404, "找不到影片");
+      await courseAccess(req.user, video.course);
+      if (video.status !== "completed") fail(409, "影片處理完成後才能調整時間");
+      const items = req.body.segments;
+      if (!Array.isArray(items) || !items.length)
+        fail(400, "請提供要調整的段落");
+      let duration = video.duration;
+      if (req.body.duration !== undefined) {
+        duration = Number(req.body.duration);
+        if (!Number.isFinite(duration) || duration <= 0)
+          fail(400, "影片長度必須大於 0 秒");
+      }
+      const existing = await Segment.find({ video: String(video._id) })
+        .select("_id start end")
+        .lean();
+      const byId = new Map(existing.map((s) => [String(s._id), s]));
+      const changes = new Map();
+      for (const item of items) {
+        const key = String(item?._id || "");
+        if (!byId.has(key)) fail(400, "段落不屬於這部影片");
+        const start = Number(item.start),
+          end = Number(item.end);
+        if (!Number.isFinite(start) || !Number.isFinite(end) || start < 0)
+          fail(400, "時間必須是 0 以上的秒數");
+        if (end <= start) fail(400, "結束時間必須晚於開始時間");
+        changes.set(key, { start, end });
+      }
+      // Every segment, changed or not, must fit inside the video length.
+      if (duration)
+        for (const [key, s] of byId) {
+          const end = changes.get(key)?.end ?? s.end;
+          if (end > duration + 0.001)
+            fail(400, `段落結束時間超過影片長度 ${duration} 秒`);
+        }
+      for (const [key, value] of changes)
+        await Segment.updateOne({ _id: key }, { $set: value });
+      if (req.body.duration !== undefined) {
+        video.duration = duration;
+        await video.save();
+      }
+      // Cached answers quote the old times; drop the cache like a transcript edit does.
+      await Faq.deleteMany({
+        course: { $in: [video.course, ...(video.courses || [])] },
+      });
+      const { path: _path, ...plain } = video.toObject();
+      res.json({
+        video: plain,
+        segments: await Segment.find({ video: String(video._id) })
+          .select("-embedding")
+          .sort({ start: 1 }),
+      });
+    }),
+  );
   r.get(
     "/videos/:id/progress",
     wrap(async (req, res) => {

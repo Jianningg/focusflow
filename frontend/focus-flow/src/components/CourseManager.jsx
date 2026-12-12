@@ -1,6 +1,14 @@
 import CourseTools from "./CourseTools";
 import React, { useState, useEffect } from "react";
-import { Plus, Check, Users, Video, FileText, RefreshCw } from "lucide-react";
+import {
+  Plus,
+  Check,
+  Users,
+  Video,
+  FileText,
+  RefreshCw,
+  Clock,
+} from "lucide-react";
 import { api } from "../api";
 import { Alert, time, Empty, upload } from "./shared";
 export default function CourseManager({ data, refresh }) {
@@ -11,7 +19,8 @@ export default function CourseManager({ data, refresh }) {
     [students, setStudents] = useState(null),
     [rosterError, setRosterError] = useState(""),
     [source, setSource] = useState("manual"),
-    [importResult, IR] = useState(null);
+    [importResult, IR] = useState(null),
+    [editing, setEditing] = useState(null);
   const loadStudents = async () => {
     setRosterError("");
     setStudents(null);
@@ -247,7 +256,8 @@ export default function CourseManager({ data, refresh }) {
               const f = Object.fromEntries(new FormData(form));
               run(async () => {
                 const youtubeId = youtubeIdFrom(f.youtube);
-                if (!youtubeId) throw Error("請輸入 YouTube 網址或 11 位影片 ID");
+                if (!youtubeId)
+                  throw Error("請輸入 YouTube 網址或 11 位影片 ID");
                 await api(`/courses/${id}/videos`, {
                   title: f.title,
                   youtubeId,
@@ -450,6 +460,26 @@ export default function CourseManager({ data, refresh }) {
                       queued: "等待處理",
                     }[v.status] || v.status}
                   </span>
+                  {v.status === "completed" && (
+                    <button
+                      aria-label="調整段落時間"
+                      aria-expanded={editing === v._id}
+                      onClick={() =>
+                        setEditing(editing === v._id ? null : v._id)
+                      }
+                      className="btn btn-quiet"
+                    >
+                      <Clock size={16} className="icon" />
+                    </button>
+                  )}
+                  {editing === v._id && (
+                    <SegmentTimes
+                      video={v}
+                      run={run}
+                      busy={busy}
+                      done={() => setEditing(null)}
+                    />
+                  )}
                   {v.status === "failed" && (
                     <button
                       aria-label="重試處理"
@@ -473,6 +503,112 @@ export default function CourseManager({ data, refresh }) {
         </div>
       </div>
     </div>
+  );
+}
+// Lets a teacher pull estimated timestamps back inside the real video length.
+function SegmentTimes({ video, run, busy, done }) {
+  const [rows, setRows] = useState(null),
+    [duration, setDuration] = useState(String(video.duration || "")),
+    [loadError, setLoadError] = useState("");
+  useEffect(() => {
+    api(`/videos/${video._id}/segments`)
+      .then((d) =>
+        setRows(
+          d.segments.map((s) => ({
+            _id: s._id,
+            text: s.text,
+            start: String(s.start),
+            end: String(s.end),
+          })),
+        ),
+      )
+      .catch((e) => setLoadError(e.message));
+  }, [video._id]);
+  if (loadError) return <p className="error">{loadError}</p>;
+  if (!rows) return <small>載入段落中…</small>;
+  const set = (i, k, value) =>
+    setRows(rows.map((r, j) => (j === i ? { ...r, [k]: value } : r)));
+  const last = Math.max(...rows.map((r) => Number(r.end) || 0));
+  const scale = () => {
+    const target = Number(duration);
+    if (!(target > 0) || !(last > 0)) return;
+    const f = target / last,
+      round = (n) => Math.round(n * f * 10) / 10;
+    setRows(
+      rows.map((r) => ({
+        ...r,
+        start: String(round(Number(r.start))),
+        end: String(Math.min(target, round(Number(r.end)))),
+      })),
+    );
+  };
+  return (
+    <form
+      className="segment-times"
+      onSubmit={(e) => {
+        e.preventDefault();
+        run(async () => {
+          await api(
+            `/videos/${video._id}/segments`,
+            {
+              duration: Number(duration),
+              segments: rows.map((r) => ({
+                _id: r._id,
+                start: Number(r.start),
+                end: Number(r.end),
+              })),
+            },
+            "PATCH",
+          );
+          done();
+        }, "已更新段落時間");
+      }}
+    >
+      <label>
+        影片實際長度（秒）
+        <input
+          type="number"
+          min="1"
+          step="0.1"
+          value={duration}
+          onChange={(e) => setDuration(e.target.value)}
+          required
+        />
+      </label>
+      <small>
+        目前最後一段結束在 {last}{" "}
+        秒。按「等比例縮放」會把所有段落按比例縮進影片長度內，存檔前可再逐段修改。
+      </small>
+      <button type="button" className="btn btn-quiet" onClick={scale}>
+        等比例縮放
+      </button>
+      {rows.map((r, i) => (
+        <div className="segment-time-row" key={r._id}>
+          <input
+            aria-label={`第 ${i + 1} 段開始秒數`}
+            type="number"
+            min="0"
+            step="0.1"
+            value={r.start}
+            onChange={(e) => set(i, "start", e.target.value)}
+            required
+          />
+          <input
+            aria-label={`第 ${i + 1} 段結束秒數`}
+            type="number"
+            min="0"
+            step="0.1"
+            value={r.end}
+            onChange={(e) => set(i, "end", e.target.value)}
+            required
+          />
+          <small>{r.text.slice(0, 40)}…</small>
+        </div>
+      ))}
+      <button className="btn" disabled={busy}>
+        儲存時間
+      </button>
+    </form>
   );
 }
 function VideoUpload({ id, run, busy }) {
