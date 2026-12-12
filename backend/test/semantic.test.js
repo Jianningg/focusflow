@@ -290,6 +290,23 @@ test("a highly similar question reuses the FAQ answer without calling the model"
   assert.equal(r.message.cached, true);
 });
 
+test("gemini answer numbers match the on-screen citation list", async () => {
+  let second;
+  generateReply = (input) => {
+    second = input.sources[1].text;
+    return { sufficient: true, answer: "兩者相關 [S2]", used: [2] };
+  };
+  const r = await req(`/courses/${course._id}/questions`, {
+    question: "正規化與主鍵的關係",
+    requestId: "sem-renumber",
+    mode: "gemini",
+  });
+  assert.equal(r.status, 200);
+  assert.equal(r.message.answer, "兩者相關 [1]");
+  assert.equal(r.message.citations.length, 1);
+  assert.equal(r.message.citations[0].text, second);
+});
+
 test("insufficient model answers refuse, cite nothing and are not cached", async () => {
   generateReply = () => ({ sufficient: false, answer: "", used: [] });
   const before = await Faq.countDocuments();

@@ -15,6 +15,7 @@ import {
 import { api } from "../api";
 import { time, Pending, Alert, Empty } from "./shared";
 import CourseManager from "./CourseManager";
+import { modeBanner, citationLabel } from "../assistant-labels";
 export default function CourseLearning({ id, user, onBack, onChanged }) {
   const [data, setData] = useState(null),
     [error, setError] = useState(""),
@@ -402,7 +403,7 @@ export default function CourseLearning({ id, user, onBack, onChanged }) {
             </div>
             <div className="mode-banner">
               <span className="dot" />
-              課程片段檢索 <span>未使用生成式 AI</span>
+              {modeBanner(mode).title} <span>{modeBanner(mode).note}</span>
             </div>
             <div className="conversation-bar">
               <select
@@ -474,6 +475,9 @@ export default function CourseLearning({ id, user, onBack, onChanged }) {
                           className="btn btn-quiet citation"
                           onClick={() => citation(c)}
                         >
+                          <span className="ff-citation-num">
+                            {citationLabel(j)}
+                          </span>
                           <span className="ff-citation-time">
                             <Play size={12} className="icon" />
                             {time(c.start)}
