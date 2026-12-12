@@ -77,7 +77,7 @@ NODE_USE_ENV_PROXY=1 node scripts/verify-site.mjs
 
 ## 舊版 30 秒中文配音影片工具
 
-> 2026-12-12：舊影片已刪除，新展示影片改用正式站的影片課錄製，步驟見 [展示影片錄製腳本](demo-video-script.md)。以下是舊工具的說明，錄的是本機人工逐字稿。
+> 2026-12-12：舊影片已刪除，新展示影片由 `scripts/demo-v3/run.sh` 自動產生，見 [展示影片](demo-video-script.md)。以下是舊工具的說明，錄的是本機人工逐字稿。
 
 先準備展示教材並啟動本機服務，再執行：
 
