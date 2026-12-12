@@ -5,11 +5,15 @@
 - PR #10、#11 已合併並部署：Render `EXTERNAL_PIPELINE=gemini`、`GEMINI_MODEL=gemini-3.5-flash`（原本設 2.5 導致轉錄 404）、已移除 `ADMIN_PASSWORD`。
 - 3 支影片由 Gemini 轉錄完成，3 門影片課**已發布**，說明改為「以 Gemini 自動產生」。學生在 3 門課各問一題都成功，點引用可跳到時間點。證據：`artifacts/live-video-courses-evidence.json`。
 - PR #11 修 YouTube 嵌入錯誤 153（helmet 預設 no-referrer）。
-- 已知問題：廣泛問題（「資料庫系統有哪些優點？」）回 503「格式不符」，推測是 maxOutputTokens 1200 含思考 token 被截斷；修正見 Gemini 截斷 PR，合併後需 Manual Deploy 並實測。SQL 影片實長 2:43，逐字稿時間標到 3:25。
-- 引用編號與標頭（PR：引用編號對齊）：Gemini 答案中的 [S11] 會依首次出現順序改寫為 [1]、[2]…，引用按鈕前面顯示相同編號；答案提到但 used 沒列的片段也會列為引用，超出範圍的編號會刪掉。助教標頭依模式顯示，Gemini 模式顯示「生成式 AI 回答（Gemini）」。LINE 來源清單也加上編號。修正前已存的舊回答（含 FAQ 快取）文字仍是 [S11]，不會自動改寫。合併後需 Manual Deploy。
+- PR #12（maxOutputTokens 改 8192，修廣泛問題 503「格式不符」）、#13、#14 已合併並由使用者 Manual Deploy。#12 的修正**尚未在正式站重測**（例如再問「資料庫系統有哪些優點？」）。SQL 影片實長 2:43，逐字稿時間標到 3:25。
+- 引用編號與標頭（PR：引用編號對齊）：Gemini 答案中的 [S11] 會依首次出現順序改寫為 [1]、[2]…，引用按鈕前面顯示相同編號；答案提到但 used 沒列的片段也會列為引用，超出範圍的編號會刪掉。助教標頭依模式顯示，Gemini 模式顯示「生成式 AI 回答（Gemini）」。LINE 來源清單也加上編號。修正前已存的舊回答（含 FAQ 快取）文字仍是 [S11]，不會自動改寫。已部署。
 - SQL 影片時間偏晚是**資料問題**：程式照存 Gemini 回傳的時間戳（`transcribe-gemini.js` 的 `normalizeTranscript` 只排序、過濾、取 max(duration, 最後一段 end)，不會加時間）。該影片 5 段、最後一段結束 205.5 秒，但實長 163 秒，是 Gemini 估計時間超出影片。程式端拿不到影片真實長度（YouTube Data API 未設定），所以沒有自動校正。可選做法：教師手動修正這 5 段時間，或之後改用更精確的轉錄方式再重跑；都需使用者決定。
-- 尚未做：封存舊 3 門文字課（不刪除）、更新 demo 文件、重製展示影片。
+- demo 文件已更新為影片課現況（README、`docs/demo-courses.md`、`docs/demo-video-courses.md`、`docs/live-site.md`、`docs/user-guide.md`、`docs/acceptance.md`）。
+- 舊 3 門文字課已封存（未刪除）。
+- 尚未做：重錄展示影片（腳本與步驟見 `docs/demo-video-script.md`，需要使用者登入正式站錄影）。
 - 雲端 Claude 環境連不到正式站（代理 403），要用使用者桌面 app 的內建瀏覽器；正式站密碼一律由使用者自己輸入。
+
+以下「接續起點」以後是 2026-12-11 的歷史紀錄，部分已過時（例如文字課、Whisper、GitHub Actions 轉錄），以本節為準。
 
 ## 接續起點（2026-12-11 深夜更新）
 
@@ -174,7 +178,7 @@ npm run build
 NODE_USE_ENV_PROXY=1 node scripts/verify-site.mjs
 ```
 
-重要文件：README、`docs/user-guide.md`、`development.md`、`deployment.md`、`live-site.md`、`provision-users.md`、`demo-courses.md`、`acceptance.md`。`docs/superpowers/` 保存設計與審查歷史，舊計畫不是目前正式狀態。
+重要文件：README、`docs/user-guide.md`、`development.md`、`deployment.md`、`live-site.md`、`provision-users.md`、`demo-courses.md`、`demo-video-courses.md`、`demo-video-script.md`、`acceptance.md`。`docs/superpowers/` 保存設計與審查歷史，舊計畫不是目前正式狀態。
 
 重要程式：`Admin.jsx` 是目前管理頁，已從 AccountPanels 分離；CourseManager.jsx 管教材／名單，CourseLearning.jsx 管播放器／問答，ui.css 匯入 Master UI standalone 一次、style.css 在 legacy layer。後端的 courses.js、learning.js、extensions.js、providers.js、ai-provider.js 對應課程、問答、整合與外部服務。
 
