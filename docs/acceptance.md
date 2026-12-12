@@ -18,7 +18,7 @@
 | 正式模式容器 | 非 root、512 MiB、隔離真實 MongoDB；健康、三角色、修課隔離、引用、停用上傳及重建後持久性通過；`artifacts/deployment-evidence.json` |
 | 建置與依賴 | React production build 通過；最近一次 production npm audit 為 0 已知漏洞 |
 | UI 契約 | Master UI 2.4.0，0 errors／40 legacy warnings，尚非全站 strict 遷移 |
-| QR | QR PNG 已獨立解碼為正式首頁；`qr-evidence.json`。舊版 30 秒展示影片已於 2026-12-11 依使用者要求移除，新影片待重製，腳本見 [demo-video-script.md](demo-video-script.md) |
+| QR | QR PNG 已獨立解碼為正式首頁；`qr-evidence.json`。舊版 30 秒展示影片已於 2026-12-11 依使用者要求移除，2026-12-12 新版展示動畫已產生（本機示範環境、模擬 AI 回答，非正式站驗收證據），見 [demo-video-script.md](demo-video-script.md) |
 
 上述文字課程與影片課流程已在正式站驗證；其他功能完整流程、重新部署後資料保留、Atlas 備份還原、壓力測試與長時間穩定性仍未驗收。本機容器重建與本機 E2E 的結果不取代這些線上檢查。
 

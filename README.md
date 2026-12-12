@@ -63,7 +63,7 @@ npm run dev -- --seed
 | 教師 | `teacher@focusflow.local` | `Teacher123!` |
 | 管理員 | `admin@focusflow.local` | `Admin123!` |
 
-以上帳密只在本機 `--seed` 後可用。正式環境使用獨立資料庫，啟動時會拒絕這三個公開示範 Email。詳細環境需求與測試見 [開發指南](docs/development.md)，新展示影片的錄製步驟見 [展示影片錄製腳本](docs/demo-video-script.md)。
+以上帳密只在本機 `--seed` 後可用。正式環境使用獨立資料庫，啟動時會拒絕這三個公開示範 Email。詳細環境需求與測試見 [開發指南](docs/development.md)，展示影片的內容與重新產生方式見 [展示影片](docs/demo-video-script.md)。
 
 ## 文件導覽
 
@@ -73,7 +73,7 @@ npm run dev -- --seed
 | [上線與課堂展示](docs/live-site.md) | 目前線上驗收範圍、QR、展示前檢查 |
 | [免費部署](docs/deployment.md) | Render＋Atlas 初次部署、後續更新與故障排查 |
 | [開發指南](docs/development.md) | 本機資料、測試、UI 樣式與舊版配音影片工具 |
-| [展示影片錄製腳本](docs/demo-video-script.md) | 用正式站影片課錄新展示影片的分鏡、字幕與步驟 |
+| [展示影片](docs/demo-video-script.md) | 2026-12 版展示動畫的內容、模擬資料說明與重新產生方式 |
 | [正式站帳號管理](docs/provision-users.md) | 已建立帳號、私密交付與安全代建工具 |
 | [逐項驗收](docs/acceptance.md) | FR-01～FR-23 實作狀態、證據及未完成項目 |
 | [開發交接](docs/HANDOFF.md) | 最新完成事項、原版差距、接續順序與私密資料取得方式 |

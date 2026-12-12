@@ -10,7 +10,7 @@
 - SQL 影片時間偏晚是**資料問題**：程式照存 Gemini 回傳的時間戳（`transcribe-gemini.js` 的 `normalizeTranscript` 只排序、過濾、取 max(duration, 最後一段 end)，不會加時間）。該影片 5 段、最後一段結束 205.5 秒，但實長 163 秒，是 Gemini 估計時間超出影片。程式端拿不到影片真實長度（YouTube Data API 未設定），所以沒有自動校正。可選做法：教師手動修正這 5 段時間，或之後改用更精確的轉錄方式再重跑；都需使用者決定。
 - demo 文件已更新為影片課現況（README、`docs/demo-courses.md`、`docs/demo-video-courses.md`、`docs/live-site.md`、`docs/user-guide.md`、`docs/acceptance.md`）。
 - 舊 3 門文字課已封存（未刪除）。
-- 尚未做：重錄展示影片（腳本與步驟見 `docs/demo-video-script.md`，需要使用者登入正式站錄影）。
+- 展示影片已重製（字幕＋音效，無旁白；使用者聽過合成語音後決定不用）：本機示範環境錄製，教材與 Gemini 回應為模擬資料，`scripts/demo-v3/run.sh` 可重新產生，說明見 `docs/demo-video-script.md`。成片在專案共用檔案 `demo-video/`，不進 Git。
 - 雲端 Claude 環境連不到正式站（代理 403），要用使用者桌面 app 的內建瀏覽器；正式站密碼一律由使用者自己輸入。
 
 以下「接續起點」以後是 2026-12-11 的歷史紀錄，部分已過時（例如文字課、Whisper、GitHub Actions 轉錄），以本節為準。
