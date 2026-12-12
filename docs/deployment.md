@@ -6,7 +6,7 @@ GitHub Pages 只提供靜態檔案，不能執行 Express、登入驗證或 Mong
 
 ## 既有網站目前狀態
 
-截至 2026-12-11，網站已部署於 <https://focusflow-uil8.onrender.com/>，灰白新版資源與 `58302ad` 建置相符，正式教師／學生展示帳號已建立並通過角色登入驗證。完整證據及未驗收範圍見 [上線說明](live-site.md)。操作步驟見 [使用指南](user-guide.md)。
+截至 2026-12-12，網站部署於 <https://focusflow-uil8.onrender.com/>，已部署到 PR #14，並用 `EXTERNAL_PIPELINE=gemini` 啟用影片＋AI 主線；正式教師／學生展示帳號已建立並通過角色登入驗證。完整證據及未驗收範圍見 [上線說明](live-site.md)。操作步驟見 [使用指南](user-guide.md)。
 
 維護現有網站請直接使用下方「後續更新」，不必重新建立 Atlas、Blueprint 或展示帳號。第 1～4 節適用於從零部署另一套環境。
 
@@ -77,6 +77,8 @@ GitHub Pages 只提供靜態檔案，不能執行 Express、登入驗證或 Mong
 Render 的 `ADMIN_EMAIL`／`ADMIN_PASSWORD` 是首次啟動網站用；雲端建帳工具的 `FOCUSFLOW_ADMIN_EMAIL`／`FOCUSFLOW_ADMIN_PASSWORD` 是登入既有網站的安全綁定。兩組用途不同，工具設定見 [帳號管理](provision-users.md)，不要把這些私密值放進儲存庫。
 
 ## 啟用影片＋AI 主線（語意檢索、Gemini、自動逐字稿）
+
+**正式站實際用的是 `EXTERNAL_PIPELINE=gemini`**：網站自己請 Gemini 讀 YouTube 網址產生逐字稿，不需要第 2 步的 GitHub 設定，也不用下載影片。Render 仍需 `GEMINI_API_KEY`。另設 `GEMINI_MODEL=gemini-3.5-flash`（`gemini-2.5-flash` 對目前金鑰回 404）。下面第 1～5 步是原本的 GitHub Actions 做法（`EXTERNAL_PIPELINE=github`），因 YouTube 擋 GitHub 機房 IP 而沒有採用，保留供參考。
 
 程式已支援，但正式站要手動設定後才會啟用。依序做：
 
