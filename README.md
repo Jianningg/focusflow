@@ -12,11 +12,11 @@
 | [管理員入口](https://focusflow-uil8.onrender.com/admin) | 管理員登入與使用者管理 |
 | [健康檢查](https://focusflow-uil8.onrender.com/health) | 查看資料庫與外部服務狀態 |
 | [網站 QR code](artifacts/focusflow-qr.png) | 課堂掃碼開啟一般入口 |
-| [正式站示範課程](docs/demo-courses.md) | 3 門已發布課程、6 份原創文字教材、範例問題 |
+| [正式站示範課程](docs/demo-courses.md) | 3 門影片示範課（南臺 OCW《資料庫設計》）、使用方式與範例問題 |
 
 ![灰白管理介面](artifacts/master-ui-admin.png)
 
-截至 **2026-12-11**，灰白新版已部署至 Render Free，資料存於 Atlas。公開 HTTPS、角色存取，以及這組文字示範課程的建課、發布、修課、原文提問與歷史已通過線上 API 驗證；影片播放／跳轉、其他完整流程、壓力測試及外部服務仍未驗收。證據與展示準備見 [上線說明](docs/live-site.md)。
+截至 **2026-12-12**，正式站部署在 Render Free，資料存於 Atlas，並已切到 Gemini 管線（PR #10～#14）。3 門影片示範課由 Gemini 直接讀 YouTube 產生逐字稿並已發布；學生用 Gemini 模式提問、取得 [1]、[2] 編號引用、點引用跳到影片時間點，已在正式站驗證。LINE、SMTP、YouTube 上傳、壓力測試與其他完整流程仍未驗收。證據與展示準備見 [上線說明](docs/live-site.md)。
 
 ### 正式展示帳號
 
@@ -25,7 +25,7 @@
 | 教師 | `teacher.demo@example.com` | 由專案持有人私下提供 |
 | 學生 | `student.demo@example.com` | 由專案持有人私下提供 |
 
-這兩個帳號已在正式站建立，與本機測試帳號不同。`example.com` 是展示用地址，無法收信。密碼及登入 Token 不收錄於儲存庫；更多帳號由管理員建立，步驟見 [操作指南](docs/user-guide.md)。展示學生已加入這 3 門示範課程；其他新帳號仍需教師指派修課名單。
+這兩個帳號已在正式站建立，與本機測試帳號不同。`example.com` 是展示用地址，無法收信。密碼及登入 Token 不收錄於儲存庫；更多帳號由管理員建立，步驟見 [操作指南](docs/user-guide.md)。展示學生已加入 3 門影片示範課（舊的 3 門文字課已封存）；其他新帳號仍需教師指派修課名單。
 
 ## 目前可以做什麼
 
@@ -33,12 +33,12 @@
 |---|---|
 | 三種角色與帳號 | 學生註冊、角色登入、管理員建帳／搜尋／篩選／停用、個人資料與密碼修改 |
 | 課程與修課 | 草稿／發布／封存、教師加入與撤銷學生；CSV 名單以文字貼上，最多 200 列 |
-| 教材 | 免費站使用人工時間戳逐字稿，可附 YouTube 影片 ID；未附影片來源時可檢索文字，無法播放 |
-| 課程問答 | 預設「課程片段檢索（原文）」；依實際逐字稿回覆、無依據則拒答，保留對話與時間引用 |
+| 教材 | 貼 YouTube 網址，由 Gemini 自動產生含時間戳的逐字稿與向量（時間點為估計值）；也可手動輸入時間戳逐字稿 |
+| 課程問答 | 預設「課程片段檢索（原文）」，不用生成式 AI；可切換「生成式 AI（Gemini）」，以語意檢索找片段、只依片段回答並以 [1]、[2] 標註引用。問答區標頭依模式顯示。無依據則拒答，保留對話 |
 | 播放與進度 | 引用可跳到來源時間；本機影片支援 80% 完成紀錄，YouTube 觀看進度尚未同步 |
 | 其他流程 | 站內通知／公告、回報、短片腳本及審核介面；涉及外部生成或發布的步驟需另行接通與驗收 |
 
-**目前原文檢索不使用生成式 AI。** Gemini、LINE、SMTP、YouTube API 與語音辨識尚未完成真實服務驗收；Gemini embeddings／Atlas Vector Search 尚未實作。免費正式站停用本機影片上傳與 Whisper。外部服務的個別差距見 [驗收文件](docs/acceptance.md)，設定欄位見 [.env.example](.env.example)。
+**原文檢索模式不使用生成式 AI；Gemini 模式才會。** 正式站設定 `EXTERNAL_PIPELINE=gemini`、`GEMINI_MODEL=gemini-3.5-flash`，向量存在 Atlas，相似度預設由程式計算（`VECTOR_SEARCH=atlas` 的 Atlas Vector Search 路徑已寫，但未建索引驗收）。LINE、SMTP、YouTube API 尚未完成真實服務驗收。免費正式站停用本機影片上傳與 Whisper。外部服務的個別差距見 [驗收文件](docs/acceptance.md)，設定欄位見 [.env.example](.env.example)。
 
 ## 本機快速啟動（Linux）
 
@@ -63,7 +63,7 @@ npm run dev -- --seed
 | 教師 | `teacher@focusflow.local` | `Teacher123!` |
 | 管理員 | `admin@focusflow.local` | `Admin123!` |
 
-以上帳密只在本機 `--seed` 後可用。正式環境使用獨立資料庫，啟動時會拒絕這三個公開示範 Email。詳細環境需求、測試及影片重錄見 [開發指南](docs/development.md)。
+以上帳密只在本機 `--seed` 後可用。正式環境使用獨立資料庫，啟動時會拒絕這三個公開示範 Email。詳細環境需求與測試見 [開發指南](docs/development.md)，新展示影片的錄製步驟見 [展示影片錄製腳本](docs/demo-video-script.md)。
 
 ## 文件導覽
 
@@ -72,7 +72,8 @@ npm run dev -- --seed
 | [操作指南](docs/user-guide.md) | 管理員建帳 → 教師建課／教材／名單 → 學生提問，以及常見問題 |
 | [上線與課堂展示](docs/live-site.md) | 目前線上驗收範圍、QR、展示前檢查 |
 | [免費部署](docs/deployment.md) | Render＋Atlas 初次部署、後續更新與故障排查 |
-| [開發指南](docs/development.md) | 本機資料、測試、UI 樣式與配音影片重錄 |
+| [開發指南](docs/development.md) | 本機資料、測試、UI 樣式與舊版配音影片工具 |
+| [展示影片錄製腳本](docs/demo-video-script.md) | 用正式站影片課錄新展示影片的分鏡、字幕與步驟 |
 | [正式站帳號管理](docs/provision-users.md) | 已建立帳號、私密交付與安全代建工具 |
 | [逐項驗收](docs/acceptance.md) | FR-01～FR-23 實作狀態、證據及未完成項目 |
 | [開發交接](docs/HANDOFF.md) | 最新完成事項、原版差距、接續順序與私密資料取得方式 |
