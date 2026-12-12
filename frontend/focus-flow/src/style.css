@@ -1323,6 +1323,7 @@ nav {
 }
 .processing-row {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 12px;
   border-top: 1px solid #efefef;
@@ -1331,6 +1332,27 @@ nav {
 }
 .processing-row > div {
   flex: 1;
+}
+.processing-row > .segment-times {
+  flex-basis: 100%;
+  display: grid;
+  gap: 10px;
+}
+.segment-times label {
+  display: grid;
+  gap: 6px;
+}
+.segment-times input {
+  max-width: 120px;
+}
+.segment-time-row {
+  display: grid;
+  grid-template-columns: 100px 100px 1fr;
+  gap: 8px;
+  align-items: center;
+}
+.segment-time-row small {
+  margin-top: 0;
 }
 .processing-row small {
   display: block;

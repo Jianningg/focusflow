@@ -666,3 +666,67 @@ test("completed pipeline sends one notification per enrolled student even when c
     else process.env.PROCESSING_SECRET = secret;
   }
 });
+
+test("teacher corrects segment timestamps within the video length; others cannot", async () => {
+  const own = await Course.create({
+    title: "時間校正課",
+    teacher: String(teacher._id),
+    status: "published",
+  });
+  const v = await Video.create({
+    course: String(own._id),
+    title: "估計時間偏晚",
+    status: "completed",
+    duration: 205.5,
+    transcriptSource: "gemini-youtube",
+  });
+  const [a, b] = await Segment.create([
+    {
+      course: String(own._id),
+      video: String(v._id),
+      start: 12.5,
+      end: 120,
+      text: "前段",
+    },
+    {
+      course: String(own._id),
+      video: String(v._id),
+      start: 120,
+      end: 205.5,
+      text: "後段",
+    },
+  ]);
+  const { Faq } = await import("../src/learning-models.js");
+  await Faq.create({ course: String(own._id), key: "k", revision: "r" });
+  const patch = (body, user = teacher) =>
+    req(`/videos/${v._id}/segments`, body, user, "PATCH");
+  const fixed = {
+    duration: 163,
+    segments: [
+      { _id: String(a._id), start: 10, end: 95 },
+      { _id: String(b._id), start: 95, end: 163 },
+    ],
+  };
+  assert.equal((await patch(fixed, student)).status, 403);
+  assert.equal((await patch(fixed, outsider)).status, 403);
+  // Leaving the later segment past the new length is rejected as a whole.
+  let r = await patch({ duration: 163, segments: [fixed.segments[0]] });
+  assert.equal(r.status, 400);
+  assert.equal((await Segment.findById(a._id)).start, 12.5);
+  r = await patch({ segments: [{ _id: String(a._id), start: 50, end: 40 }] });
+  assert.equal(r.status, 400);
+  r = await patch({ segments: [{ _id: String(video._id), start: 0, end: 1 }] });
+  assert.equal(r.status, 400);
+  r = await patch(fixed);
+  assert.equal(r.status, 200);
+  assert.equal(r.video.duration, 163);
+  assert.equal(r.video.path, undefined);
+  assert.deepEqual(
+    r.segments.map((s) => [s.start, s.end, s.text]),
+    [
+      [10, 95, "前段"],
+      [95, 163, "後段"],
+    ],
+  );
+  assert.equal(await Faq.countDocuments({ course: String(own._id) }), 0);
+});
