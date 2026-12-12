@@ -283,4 +283,15 @@
       transition-duration: 0.01ms;
     }
   }
+
+  /* Master UI's .btn is inline and centered; keep a citation on one row:
+     number, time, video title, arrow. */
+  .answer-bubble .citation {
+    display: flex;
+    align-items: center;
+    justify-content: flex-start;
+    text-align: left;
+    gap: 8px;
+    width: 100%;
+  }
 }
