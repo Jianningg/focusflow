@@ -565,6 +565,20 @@ export function flywheelRoutes(r) {
     }),
   );
   r.post(
+    "/scripts/:id/hidden",
+    staff,
+    wrap(async (req, res) => {
+      const s = await scriptAccess(req.user, req.params.id);
+      if (typeof req.body.hidden !== "boolean") fail(400, "請指定是否收起");
+      const updated = await Script.findByIdAndUpdate(
+        s._id,
+        { $set: { hidden: req.body.hidden } },
+        { returnDocument: "after" },
+      ).select("-flywheelLock");
+      res.json({ script: scriptJSON(updated) });
+    }),
+  );
+  r.post(
     "/scripts/:id/restore",
     staff,
     wrap(async (req, res) => {
