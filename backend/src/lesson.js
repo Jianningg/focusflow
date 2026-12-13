@@ -114,13 +114,35 @@ export function lessonText(topic, lesson, evidence) {
   return lines.join("\n");
 }
 
+/** Logs Gemini's own reason (never the key) and tells the teacher what to do. */
+export async function geminiFailure(response, what, fallback = "也可以先改用「原文編排」。") {
+  let reason = "";
+  try {
+    const body = await response.json();
+    reason = String(body?.error?.status || "") + " " + String(body?.error?.message || "").slice(0, 300);
+  } catch { /* not JSON */ }
+  console.error(`[gemini] ${what} failed: HTTP ${response.status} ${reason}`.trim());
+  if (response.status === 429)
+    fail(429, `Gemini 的免費額度暫時用完了（每分鐘或每天的上限），${what}沒有建立。請過幾分鐘再試；若一直出現，就是今天的額度用完，台灣時間下午 4 點左右重置。${fallback}`);
+  if (response.status === 503 || response.status === 500)
+    fail(503, `Gemini 目前太忙，${what}沒有建立。請過一兩分鐘再按一次。`);
+  if (response.status === 400)
+    fail(503, `Gemini 拒絕了這次請求（HTTP 400），${what}沒有建立。若主題是自己輸入的，請改從「常見問題候選」按「使用此問題」再試。`);
+  if (response.status === 401 || response.status === 403)
+    fail(503, `Gemini 金鑰無效或沒有權限（HTTP ${response.status}），請檢查 Render 的 GEMINI_API_KEY。`);
+  if (response.status === 404)
+    fail(503, "Gemini 找不到設定的模型（HTTP 404），請檢查 Render 的 GEMINI_MODEL。");
+  fail(503, `Gemini 服務不可用（HTTP ${response.status}），請稍後再試。`);
+}
+
 export async function generateLesson({ topic, evidence }) {
   if (!process.env.GEMINI_API_KEY) fail(503, "Gemini 尚未設定，無法產生 AI 教學影片");
   const model = process.env.GEMINI_MODEL || "gemini-3.5-flash";
   if (!/^[a-zA-Z0-9.-]+$/.test(model)) fail(503, "Gemini 模型設定無效");
   let response;
-  for (let attempt = 0; attempt < 2; attempt++) {
-    if (attempt) await new Promise((r) => setTimeout(r, Number(process.env.GEMINI_RETRY_MS ?? 2000)));
+  // Busy (503) or rate-limited (429) answers get two more tries, a bit apart.
+  for (let attempt = 0; attempt < 3; attempt++) {
+    if (attempt) await new Promise((r) => setTimeout(r, Number(process.env.GEMINI_RETRY_MS ?? 2000) * attempt));
     try {
       response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
         method: "POST",
@@ -144,7 +166,7 @@ export async function generateLesson({ topic, evidence }) {
     if (![429, 503].includes(response.status)) break;
   }
   if (!response) fail(503, "Gemini 暫時無法連線");
-  if (!response.ok) fail(503, "Gemini 服務不可用，請稍後再試");
+  if (!response.ok) await geminiFailure(response, "AI 教學影片");
   let raw;
   try {
     const payload = await response.json();

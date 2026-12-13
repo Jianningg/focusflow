@@ -66,3 +66,32 @@ test("generateLesson sends sources as data and returns a sanitized lesson", asyn
     delete process.env.GEMINI_API_KEY;
   }
 });
+
+test("Gemini refusals tell the teacher why, and busy answers are retried", async () => {
+  const original = global.fetch;
+  process.env.GEMINI_API_KEY = "k";
+  process.env.GEMINI_RETRY_MS = "1";
+  const evidence = [{ title: "1-1", start: 0, end: 10, text: "資料庫是相關資料的集合。" }];
+  const answer = (status) => new Response(JSON.stringify({ error: { status: "X", message: "nope" } }), { status });
+  const quiet = console.error;
+  console.error = () => {};
+  try {
+    let calls = 0;
+    global.fetch = async () => { calls++; return answer(429); };
+    await assert.rejects(generateLesson({ topic: "資料庫？", evidence }), (e) => e.status === 429 && /免費額度/.test(e.message));
+    assert.equal(calls, 3, "rate limits get two retries");
+    global.fetch = async () => answer(503);
+    await assert.rejects(generateLesson({ topic: "資料庫？", evidence }), /太忙/);
+    calls = 0;
+    global.fetch = async () => { calls++; return answer(400); };
+    await assert.rejects(generateLesson({ topic: "資料庫？", evidence }), /HTTP 400/);
+    assert.equal(calls, 1, "a bad request is not retried");
+    global.fetch = async () => answer(404);
+    await assert.rejects(generateLesson({ topic: "資料庫？", evidence }), /GEMINI_MODEL/);
+  } finally {
+    global.fetch = original;
+    console.error = quiet;
+    delete process.env.GEMINI_API_KEY;
+    delete process.env.GEMINI_RETRY_MS;
+  }
+});
