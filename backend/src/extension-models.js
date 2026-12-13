@@ -22,10 +22,12 @@ export const Script = make("Script", {
   author: String,
   topic: String,
   evidence: [Schema.Types.Mixed],
-  text: String,
+  text: { type: String, maxlength: 20000 },
+  mode: String,
+  history: [Schema.Types.Mixed],
   status: {
     type: String,
-    enum: ["draft", "approved", "revision_requested"],
+    enum: ["draft", "approved", "revision_requested", "discarded"],
     default: "draft",
   },
   version: { type: Number, default: 1 },
@@ -37,6 +39,11 @@ export const Short = make("Short", {
   scriptVersion: Number,
   title: String,
   youtubeId: String,
+  mediaKind: String,
+  mime: String,
+  size: Number,
+  duration: Number,
+  renderKey: { type: String, unique: true, sparse: true },
   status: {
     type: String,
     enum: ["submitted", "approved", "published", "rejected"],
@@ -55,4 +62,11 @@ export const LineBinding = make("LineBinding", {
   codeHash: String,
   codeExpires: Date,
   course: String,
+});
+
+export const ShortMedia = make("ShortMedia", {
+  short: { type: String, unique: true },
+  course: String,
+  mime: String,
+  data: { type: Buffer, select: false },
 });

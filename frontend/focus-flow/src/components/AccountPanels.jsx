@@ -11,6 +11,7 @@ import {
 import { api } from "../api";
 import { Pending, Alert, Empty, upload } from "./shared";
 import useAction from "./useAction";
+import { lineQrImage } from "../source-cards";
 export function Profile({ user, onUser }) {
   const a = useAction(),
     [avatar, A] = useState("");
@@ -184,6 +185,7 @@ function LineBinding() {
     [state, S] = useState(null),
     [code, C] = useState(null);
   const load = () => api("/integrations/line").then(S);
+  const qrImage = lineQrImage(code?.qrSvg);
   useEffect(() => {
     load().catch((e) => a.run(() => Promise.reject(e)));
   }, []);
@@ -206,6 +208,7 @@ function LineBinding() {
               onClick={() =>
                 a.run(async () => {
                   await api("/integrations/line", undefined, "DELETE");
+                  C(null);
                   await load();
                 }, "已解除 LINE 綁定")
               }
@@ -224,13 +227,18 @@ function LineBinding() {
             </button>
           )}
           {code && (
-            <div className="notice">
+            <div className="notice line-binding-result">
               <div>
-                <b>{code.code}</b>
+                {qrImage && <img src={qrImage} alt="開啟 LINE 官方帳號綁定的 QR Code" width="192" height="192" />}
+                <div className="microcopy">一次性綁定碼</div>
+                <b className="line-binding-code">{code.code}</b>
                 <p>{code.instructions}</p>
-                <small>
-                  有效至 {new Date(code.expiresAt).toLocaleString("zh-TW")}
-                </small>
+                {!code.automatic && <p className="microcopy">加入好友不會自動綁定，請手動傳送上方綁定碼。</p>}
+                {code.bindingUrl && <p><a className="text-button" href={code.bindingUrl} target="_blank" rel="noreferrer">開啟 LINE 進行綁定 ↗</a></p>}
+                {!qrImage && <p className="microcopy">QR Code 暫時無法使用，請依文字指示操作。</p>}
+                <small>有效至 {new Date(code.expiresAt).toLocaleString("zh-TW")}</small>
+                <p className="microcopy">在 LINE 傳送後，可重新整理綁定狀態。</p>
+                <button className="btn btn-quiet text-button" disabled={a.busy} onClick={() => a.run(async () => { const next = await api("/integrations/line"); S(next); if (next.bound) C(null); })}>重新整理綁定狀態</button>
               </div>
             </div>
           )}

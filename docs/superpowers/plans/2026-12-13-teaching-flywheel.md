@@ -21,25 +21,29 @@ No private credentials or production mutations during development; no paid resou
 
 ## Task 1: Backend flywheel
 Files: backend/src/flywheel.js, extension-models.js, extensions.js, app.js, courses.js cleanup; backend/test/flywheel.test.js.
-- [ ] RED API assertions for analytics, real evidence, history/conflict and private generated media lifecycle.
-- [ ] GREEN implement bounded models/routes; preserve external-link compatibility.
-- [ ] Focused and full backend suite; self-review and report.
+- [x] RED API assertions for analytics, real evidence, history/conflict and private generated media lifecycle.
+- [x] GREEN implement bounded models/routes; preserve external-link compatibility.
+- [x] Focused and full backend suite; self-review and report.
 
 ## Task 2: Browser original-text renderer
 Files: frontend/focus-flow/src/review-video.js; backend/test/review-video.test.js; real browser verification in final E2E.
-- [ ] RED storyboard/source validation and cancellation contract.
-- [ ] GREEN Canvas/MediaRecorder genuine 30s WebM/MP4 output, progress, cleanup and capability errors.
-- [ ] Focused test and final real browser record.
+- [x] RED storyboard/source validation and cancellation contract.
+- [x] GREEN Canvas/MediaRecorder genuine 30s WebM/MP4 output, progress, cleanup and capability errors.
+- [x] Focused test and final real browser record.
 
 ## Task 3: Evidence cards and LINE entry
 Files: CitationCard.jsx, CourseLearning.jsx, AccountPanels.jsx (LINE only), line-links.js and focused tests; main integrates helper into LINE routes after backend task.
-- [ ] RED safe highlight/deep-link/QR URL behavior.
-- [ ] GREEN original source cards, scoped seek links, official QR config and rendering.
-- [ ] Build, focused checks, real browser source-card/deep-link verification.
+- [x] RED safe highlight/deep-link/QR URL behavior.
+- [x] GREEN original source cards, scoped seek links, official QR config and rendering.
+- [x] Build, focused checks, real browser source-card/deep-link verification.
 
 ## Task 4: Teacher studio and full integration
 Files: LearningStudio.jsx, Shorts.jsx, main.jsx, ui.css, scripts/flywheel-e2e.mjs and user/deployment docs.
-- [ ] RED real E2E teacher/student lifecycle using actual MongoDB and video recording.
-- [ ] GREEN heatmap and candidates, script version actions, render/upload/review/publish/reject, authenticated student video playback.
+- [x] RED real E2E teacher/student lifecycle using actual MongoDB and video recording.
+- [x] GREEN heatmap and candidates, script version actions, render/upload/review/publish/reject, authenticated student video playback.
 - [ ] Full suite/build/E2E, independent whole-branch review, fix findings with RED→GREEN.
 - [ ] Update evidence/docs, commit/push/merge under existing authorization; live deploy/official integration only through available authorized channels.
+
+## Handoff checkpoint
+
+User requested handoff before final restarted-server browser/container smoke and integration. Full126 tests, build and image build pass; independent review findings fixed. Resume from docs/HANDOFF.md; remaining unchecked integration gates are deliberate.
