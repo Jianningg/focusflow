@@ -1,0 +1,68 @@
+{
+  "checkedAt": "2026-12-13T14:54:07.896Z",
+  "runs": [
+    {
+      "label": "local",
+      "width": 720,
+      "height": 1280,
+      "frames": 600,
+      "stills": [
+        {
+          "t": 3,
+          "luma": 235,
+          "png": ".local/lecture-e2e/lecture-local-3.png"
+        },
+        {
+          "t": 12,
+          "luma": 240,
+          "png": ".local/lecture-e2e/lecture-local-12.png"
+        },
+        {
+          "t": 21,
+          "luma": 238,
+          "png": ".local/lecture-e2e/lecture-local-21.png"
+        },
+        {
+          "t": 28.5,
+          "luma": 44,
+          "png": ".local/lecture-e2e/lecture-local-28.5.png"
+        }
+      ],
+      "errors": []
+    },
+    {
+      "label": "youtube",
+      "width": 720,
+      "height": 1280,
+      "frames": 600,
+      "stills": [
+        {
+          "t": 3,
+          "luma": 236,
+          "png": ".local/lecture-e2e/lecture-youtube-3.png"
+        },
+        {
+          "t": 12,
+          "luma": 240,
+          "png": ".local/lecture-e2e/lecture-youtube-12.png"
+        },
+        {
+          "t": 21,
+          "luma": 239,
+          "png": ".local/lecture-e2e/lecture-youtube-21.png"
+        },
+        {
+          "t": 28.5,
+          "luma": 44,
+          "png": ".local/lecture-e2e/lecture-youtube-28.5.png"
+        }
+      ],
+      "errors": []
+    }
+  ],
+  "footageDifference": [
+    0.9,
+    0.9,
+    0.9
+  ]
+}
