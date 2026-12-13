@@ -2,6 +2,7 @@ import React, {useEffect,useRef,useState} from 'react';
 import {api} from '../api';
 import {Alert,Empty,time} from './shared';
 import {renderReviewVideo,reviewVideoTitle} from '../review-video';
+import {lectureFootageOpener} from '../lecture-footage';
 import ShortMedia from './ShortMedia';
 import ReviewPreview from './ReviewPreview';
 
@@ -23,7 +24,8 @@ export default function LearningStudio({courseId,courseTitle='',onSeek}){
  async function render(script,template){
   setError('');setNotice('');setWorking('rendering');setProgress(0);controller.current=new AbortController();
   try{
-   const blob=await renderReviewVideo({topic:script.topic,evidence:script.evidence,courseTitle,template,onProgress:p=>setProgress(Math.round(p*100)),signal:controller.current.signal});
+   const openFootage=template==='lecture'?lectureFootageOpener({videos:hotspots?.videos||[],token:sessionStorage.getItem('focusflow.token')}):null;
+   const blob=await renderReviewVideo({topic:script.topic,evidence:script.evidence,courseTitle,template,openFootage,onProgress:p=>setProgress(Math.round(p*100)),signal:controller.current.signal});
    if(controller.current.signal.aborted)throw new DOMException('已取消','AbortError');
    setWorking('uploading');
    const form=new FormData();form.append('video',blob,blob.type.startsWith('video/mp4')?'review.mp4':'review.webm');form.append('version',String(script.version));form.append('title',reviewVideoTitle(script.topic));form.append('rightsConfirmed','true');form.append('disclosureConfirmed','true');
@@ -73,7 +75,7 @@ export default function LearningStudio({courseId,courseTitle='',onSeek}){
 }
 
 function ScriptPanel({script:s,busy,run,onRender,courseTitle}){
- const [version,setVersion]=useState(s.version),[note,setNote]=useState(''),[rights,setRights]=useState(false),[disclosure,setDisclosure]=useState(false),[template,setTemplate]=useState('kinetic');
+ const [version,setVersion]=useState(s.version),[note,setNote]=useState(''),[rights,setRights]=useState(false),[disclosure,setDisclosure]=useState(false),[template,setTemplate]=useState('lecture');
  useEffect(()=>{setVersion(s.version);setRights(false);setDisclosure(false);},[s.version]);
  const history=s.history?.length?s.history:[s];const selected=history.find(h=>h.version===Number(version))||s;
  return <article className="script-panel" aria-label={`腳本：${s.topic}`}>
@@ -95,8 +97,9 @@ function ScriptPanel({script:s,busy,run,onRender,courseTitle}){
    </div>
   </>}
   {s.status==='approved'&&<div className="render-controls">
-   <p>產生 30 秒複習短片，保留教材原文與出處，沒有旁白；兩種樣式都不需 AI API 費。</p>
-   <label className="field">短片樣式<select className="select" value={template} disabled={busy} onChange={e=>setTemplate(e.target.value)}><option value="kinetic">動態重點字卡＋圖示</option><option value="classic">簡潔原文卡片</option></select></label>
+   <p>產生 30 秒複習短片，保留教材原文與出處，沒有旁白；所有樣式都不需 AI API 費。</p>
+   {template==='lecture'&&<p className="microcopy">「講課片段」會放入學生問到的那幾段講課畫面。YouTube 教材需在瀏覽器詢問時選擇分享「這個分頁」（建議電腦版 Chrome／Edge），只擷取影片區域，不會錄到其他畫面。</p>}
+   <label className="field">短片樣式<select className="select" value={template} disabled={busy} onChange={e=>setTemplate(e.target.value)}><option value="lecture">講課片段＋字幕（深色直式）</option><option value="kinetic">動態重點字卡＋圖示</option><option value="classic">簡潔原文卡片</option></select></label>
    <ReviewPreview topic={s.topic} evidence={s.evidence} courseTitle={courseTitle} template={template} busy={busy}/>
    <label className="check ff-checkbox-row"><input type="checkbox" className="checkbox" checked={rights} onChange={e=>setRights(e.target.checked)}/>我有權使用教材並製作站內複習短片</label>
    <label className="check ff-checkbox-row"><input type="checkbox" className="checkbox" checked={disclosure} onChange={e=>setDisclosure(e.target.checked)}/>我已檢查原文引用與內容標示</label>

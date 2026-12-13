@@ -1,3 +1,13 @@
+# 最新更新：2026-12-13 晚 仿老師示範的「講課片段」短片
+
+使用者提供老師的示範影片（<https://kennethwylee.github.io/#focusflow>，28 秒直式 1080×1920，MP4 在 `assets/media/focusflow-promo-vertical.mp4`），說上一輪「做不出想要的效果」。逐格比對後最大差異：老師的一鍵短片有**講課畫面**＋「1/4」分段＋片段名稱與時間＋字幕框，上一輪是白底文字卡且明寫「沒有講課影片畫面剪輯」。使用者選擇「兩個都做」：先改 App 內短片，再錄一支仿老師節奏的 28 秒直式宣傳片。
+
+- 新預設樣式 `lecture`（`review-video.js` 的 `lectureStoryboard`／`drawLectureFrame`），舊 `kinetic`、`classic` 保留。講課畫面由 `frontend/focus-flow/src/lecture-footage.js` 提供：本機媒體用 `<video>`；YouTube 用 `getDisplayMedia`（preferCurrentTab）擷取本分頁，`CropTarget`＋`cropTo` 裁切到嵌入框（不支援時以 getBoundingClientRect 手動裁切），以 YouTube iframe postMessage（`seekTo`／`playVideo`／`loadVideoById`／`listening`）控制播放。`/courses/:id/hotspots` 的 videos 多回傳 `youtubeId` 與 `hasMedia`（不回傳伺服器路徑）。
+- 驗證：完整 `npm test` 通過；`scripts/lecture-short-e2e.mjs`（需本機 API＋Mongo＋xvfb）在 Chromium 實錄兩支短片，證據 `artifacts/lecture-short-evidence.json`。YouTube 是用本機替身嵌入模擬，**真正 YouTube 的 postMessage 控制與分享分頁流程需部署後在正式站用教師帳號實測**。
+- 宣傳片進度見下一節之後的更新；需 Render Manual Deploy 才會上線。
+
+---
+
 # 最新更新：2026-12-13 勾選框與免費動態短片
 
 本節優先於以下歷史紀錄。使用者回報短片權利確認框勾選後不可見，並選擇免費「動態重點字卡＋圖示」風格。

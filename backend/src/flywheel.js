@@ -153,7 +153,7 @@ async function shortAccess(user, key) {
 }
 async function sourceScope(course) {
   const videos = await Video.find({ $or: [{ course }, { courses: course }] })
-    .select("_id title duration")
+    .select("_id title duration youtubeId path")
     .lean();
   const segments = await Segment.find({
     video: { $in: videos.map((v) => String(v._id)) },
@@ -401,6 +401,9 @@ export function flywheelRoutes(r) {
           id: String(v._id),
           title: v.title,
           duration: v.duration,
+          // Lets the lecture-style short show the cited footage.
+          youtubeId: v.youtubeId || undefined,
+          hasMedia: Boolean(v.path),
           questionCount: perVideo.get(String(v._id)) || 0,
           segments: segments
             .filter((s) => s.video === String(v._id))
