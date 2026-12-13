@@ -42,6 +42,21 @@ try{
  const script=page.getByRole('article',{name:'腳本：主鍵是什麼？'});
  await script.waitFor();
  await script.getByRole('button',{name:'核准腳本',exact:true}).click();
+ const template=script.getByRole('combobox',{name:/短片樣式/});
+ const preview=script.getByLabel('短片樣式預覽');await preview.waitFor();
+ const kineticIntro=await preview.evaluate(c=>c.toDataURL());
+ await template.selectOption('classic');
+ await page.waitForFunction(before=>document.querySelector('.review-preview canvas')?.toDataURL()!==before,kineticIntro);
+ await template.selectOption('kinetic');
+ const timeline=script.getByRole('slider',{name:/動畫預覽時間/});
+ await timeline.press('Home');await timeline.press('PageUp');await timeline.press('PageUp');
+ assert.ok(Number(await timeline.inputValue())>=5);
+ await preview.screenshot({path:'artifacts/kinetic-preview.png'});
+ await script.getByRole('button',{name:'播放動畫預覽',exact:true}).click();
+ const from=Number(await timeline.inputValue());
+ await page.waitForFunction(start=>Number(document.querySelector('.review-preview input[type="range"]').value)>start+.2,from);
+ await script.getByRole('button',{name:'暫停動畫預覽',exact:true}).click();
+ assert.ok(await script.getByRole('button',{name:'一鍵產生複習短片',exact:true}).isDisabled());
  await script.getByLabel('我有權使用教材並製作站內複習短片').check();
  await script.getByLabel('我已檢查原文引用與內容標示').check();
  await script.getByRole('button',{name:'一鍵產生複習短片'}).click();
@@ -72,6 +87,6 @@ try{
  assert.equal((await fetch(apiBase+`/shorts/${short._id}/media`,{headers:{Authorization:'Bearer '+student.token}})).status,403);
  await learner.reload();await learner.getByText('還沒有發布的短片').waitFor();
  assert.deepEqual(errors,[]);
- await writeFile('artifacts/flywheel-evidence.json',JSON.stringify({verifiedAt:new Date().toISOString(),scope:'local real MongoDB/API/browser; original text, real browser media rendering; not production LINE/YouTube verification',checks:['student questions become heatmap and candidate','teacher source-only script, approval, 30-second real recording and private upload','teacher approval/publication and student media playback','workspace initial failure and retry; heat counts visibly differentiated','wall loads media only on user request','mobile studio without document overflow','rejection removes student access immediately'],pageErrors:errors},null,2)+'\n');
+ await writeFile('artifacts/flywheel-evidence.json',JSON.stringify({verifiedAt:new Date().toISOString(),scope:'local real MongoDB/API/browser; original text, real browser media rendering; not production LINE/YouTube verification',checks:['student questions become heatmap and candidate','teacher source-only script, approval, kinetic/classic preview and time scrub, 30-second real recording and private upload','teacher approval/publication and student media playback','workspace initial failure and retry; heat counts visibly differentiated','wall loads media only on user request','mobile studio without document overflow','rejection removes student access immediately'],pageErrors:errors},null,2)+'\n');
  await context.close();await studentContext.close();console.log('PASS complete teacher/student flywheel, actual recording and playback, mobile layout and rejection.');
 }finally{await browser.close();}

@@ -326,3 +326,14 @@
     .learning-studio .ff-checkbox-row { display: flex; align-items: flex-start; white-space: normal; }
   }
 }
+
+@layer components {
+ .render-controls .check { display: flex; align-items: flex-start; margin-block: .75rem; }
+ .review-preview { display: flex; align-items: flex-start; gap: 1.25rem; padding: 1rem; background: #f4f4f5; border: 1px solid #e4e4e7; border-radius: .75rem; margin-block: 1rem; }
+ .review-preview canvas { display: block; width: min(42%,220px); height: auto; aspect-ratio: 9 / 16; border-radius: .5rem; background: #171717; }
+ .preview-controls { min-width: 0; flex: 1; display: grid; gap: .75rem; }
+ .preview-controls p { margin: 0; }
+ .preview-controls input[type="range"] { width: 100%; accent-color: #18181b; padding: 0; }
+ .preview-controls output { font-variant-numeric: tabular-nums; font-size: .8rem; }
+ @media (max-width: 600px) { .review-preview { flex-direction: column; } .review-preview canvas { width: min(100%,220px); align-self: center; } .preview-controls { width: 100%; } }
+}
