@@ -565,6 +565,20 @@ export function flywheelRoutes(r) {
     }),
   );
   r.post(
+    "/shorts/:id/hidden",
+    staff,
+    wrap(async (req, res) => {
+      const s = await shortAccess(req.user, req.params.id);
+      if (typeof req.body.hidden !== "boolean") fail(400, "請指定是否收起");
+      const updated = await Short.findByIdAndUpdate(
+        s._id,
+        { $set: { hidden: req.body.hidden } },
+        { returnDocument: "after" },
+      );
+      res.json({ short: shortJSON(updated) });
+    }),
+  );
+  r.post(
     "/scripts/:id/hidden",
     staff,
     wrap(async (req, res) => {

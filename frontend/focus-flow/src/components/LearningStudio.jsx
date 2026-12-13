@@ -9,7 +9,7 @@ import ReviewPreview from './ReviewPreview';
 const statuses={draft:'草稿',approved:'已核准',revision_requested:'要求修改',discarded:'已放棄',submitted:'待審核',published:'已發布',rejected:'已退回'};
 
 export default function LearningStudio({courseId,courseTitle='',onSeek}){
- const [hotspots,setHotspots]=useState(null),[scripts,setScripts]=useState([]),[shorts,setShorts]=useState([]),[topic,setTopic]=useState(''),[questionId,setQuestionId]=useState(''),[mode,setMode]=useState('extractive'),[working,setWorking]=useState(''),[error,setError]=useState(''),[notice,setNotice]=useState(''),[progress,setProgress]=useState(0),[loadFailed,setLoadFailed]=useState(false),[showHidden,setShowHidden]=useState(false),[showRejected,setShowRejected]=useState(false);
+ const [hotspots,setHotspots]=useState(null),[scripts,setScripts]=useState([]),[shorts,setShorts]=useState([]),[topic,setTopic]=useState(''),[questionId,setQuestionId]=useState(''),[mode,setMode]=useState('extractive'),[working,setWorking]=useState(''),[error,setError]=useState(''),[notice,setNotice]=useState(''),[progress,setProgress]=useState(0),[loadFailed,setLoadFailed]=useState(false),[showHidden,setShowHidden]=useState(false),[showRejected,setShowRejected]=useState(false),[showHiddenShorts,setShowHiddenShorts]=useState(false);
  const request=useRef(0),controller=useRef(null);
  async function load(){
   setLoadFailed(false);
@@ -73,10 +73,14 @@ export default function LearningStudio({courseId,courseTitle='',onSeek}){
   {working==='rendering'&&<div className="card app-panel" role="status"><b>正在產生真實短片，請保留此分頁於前景…</b><progress aria-label="短片產生進度" value={progress} max={100}/><p>{progress}% · 直式短片</p><button className="btn" onClick={()=>controller.current?.abort()}>取消產生</button></div>}
   {working==='uploading'&&<p role="status">短片已完成，正在保存並送審…</p>}
   <section className="card app-panel"><h2>成品預覽與審核</h2><p className="muted">只有「已發布」成品會出現在有效修課學生的短片牆。</p>
-   {shorts.some(short=>short.status!=='rejected')?shorts.filter(short=>short.status!=='rejected').map(short=><ShortReview key={short._id} short={short} script={scripts.find(s=>s._id===short.script)} busy={!!working} run={run}/>):<Empty title="尚無短片成品">核准腳本後即可在瀏覽器產生可播放的原文複習短片。</Empty>}
-   {shorts.some(short=>short.status==='rejected')&&<div className="hidden-scripts">
-    <button type="button" className="btn btn-quiet" onClick={()=>setShowRejected(value=>!value)} aria-expanded={showRejected}>{showRejected?'收合':'顯示'}已退回的短片（{shorts.filter(short=>short.status==='rejected').length}）</button>
-    {showRejected&&shorts.filter(short=>short.status==='rejected').map(short=><ShortReview key={short._id} short={short} script={scripts.find(s=>s._id===short.script)} busy={!!working} run={run}/>)}
+   {shorts.some(short=>short.status!=='rejected'&&!short.hidden)?shorts.filter(short=>short.status!=='rejected'&&!short.hidden).map(short=><ShortReview key={short._id} short={short} script={scripts.find(s=>s._id===short.script)} busy={!!working} run={run}/>):<Empty title="尚無短片成品">核准腳本後即可在瀏覽器產生可播放的原文複習短片。</Empty>}
+   {shorts.some(short=>short.status==='rejected'&&!short.hidden)&&<div className="hidden-scripts">
+    <button type="button" className="btn btn-quiet" onClick={()=>setShowRejected(value=>!value)} aria-expanded={showRejected}>{showRejected?'收合':'顯示'}已退回的短片（{shorts.filter(short=>short.status==='rejected'&&!short.hidden).length}）</button>
+    {showRejected&&shorts.filter(short=>short.status==='rejected'&&!short.hidden).map(short=><ShortReview key={short._id} short={short} script={scripts.find(s=>s._id===short.script)} busy={!!working} run={run}/>)}
+   </div>}
+   {shorts.some(short=>short.hidden)&&<div className="hidden-scripts">
+    <button type="button" className="btn btn-quiet" onClick={()=>setShowHiddenShorts(value=>!value)} aria-expanded={showHiddenShorts}>{showHiddenShorts?'收合':'顯示'}已收起的短片（{shorts.filter(short=>short.hidden).length}）</button>
+    {showHiddenShorts&&shorts.filter(short=>short.hidden).map(short=><div className="topic-candidate" key={short._id}><div><b>{short.title}</b><small>{statuses[short.status]} · v{short.version}</small></div><button type="button" className="btn" disabled={!!working} onClick={()=>run(()=>api(`/shorts/${short._id}/hidden`,{hidden:false}),'短片已放回審核區')}>放回審核區</button></div>)}
    </div>}
   </section>
  </section>;
@@ -137,10 +141,14 @@ function ScriptPanel({script:s,busy,run,onRender,courseTitle}){
 }
 
 function ShortReview({short:s,script,busy,run}){
- const [note,setNote]=useState(''),[checked,setChecked]=useState(false);
+ const [note,setNote]=useState(''),[checked,setChecked]=useState(false),[open,setOpen]=useState(['submitted','approved'].includes(s.status));
  const current=script?.status==='approved'&&script.version===s.scriptVersion;
- return <article className="short-review" aria-label={`短片審核：${s.title}`}>
-  <div className="sectionheading"><h3>{s.title}</h3><span className="badge">{statuses[s.status]} · v{s.version}</span></div>
+ return <article className={`short-review${open?'':' is-folded'}`} aria-label={`短片審核：${s.title}`}>
+  <div className="sectionheading"><h3>{s.title}</h3><span className="script-heading-tools"><span className="badge">{statuses[s.status]} · v{s.version}</span>
+   <button type="button" className="btn btn-quiet" aria-expanded={open} aria-label={`${open?'收合':'展開'}短片：${s.title}`} onClick={()=>setOpen(value=>!value)}>{open?'收合':'展開'}</button>
+   {!s.hidden&&<button type="button" className="btn btn-quiet script-hide" disabled={busy} aria-label={`收起短片：${s.title}`} title="從審核區收起（不會刪除；已發布的短片學生仍看得到）" onClick={()=>run(()=>api(`/shorts/${s._id}/hidden`,{hidden:true}),'已收起；可在下方「已收起的短片」放回')}>×</button>}
+  </span></div>
+  {open&&<>
   <ShortMedia short={s}/>
   <p className="microcopy">腳本版本 v{s.scriptVersion} · {s.mediaKind==='generated'?'站內原文複習短片':'外部 YouTube 成品'}</p>
   {!current&&s.status!=='rejected'&&<p className="alert alert-warning">腳本版本已變更，請重新核對並產生目前版本的成品。</p>}
@@ -148,5 +156,6 @@ function ShortReview({short:s,script,busy,run}){
   {s.status==='approved'&&<button className="btn btn-primary" disabled={busy||!current} onClick={()=>{if(confirm('確認將此成品公開給有效修課學生？'))run(()=>api(`/shorts/${s._id}`,{status:'published',version:s.version},'PATCH'),'短片已發布至學生短片牆');}}>發布到學生短片牆</button>}
   {['submitted','approved','published'].includes(s.status)&&<><label className="field">退回原因<input className="input" value={note} onChange={e=>setNote(e.target.value)} maxLength={3000}/></label><button className="btn btn-quiet" disabled={busy||!note.trim()} onClick={()=>run(()=>api(`/shorts/${s._id}`,{status:'rejected',note,version:s.version},'PATCH'),'短片已退回，學生無法再存取；已收到下方「已退回的短片」')}>退回短片</button></>}
   {s.status==='rejected'&&<p>退回備註：{s.note||'未填寫'}</p>}
+  </>}
  </article>;
 }
