@@ -1,3 +1,34 @@
+# 最新交接：2026-12-13 學習熱點與原文複習短片
+
+2026-12-13 使用者要求合併 PR #19。本節優先於以下歷史交接，較早的 handoff 暫停點已接續完成。
+
+## 合併前最終驗證與後續部署
+
+- 在重啟後的伺服器上，完整 `scripts/flywheel-e2e.mjs` 已通過：實際錄製、按需載入、播放、讀取失敗重試、390px 與退回撤權。最新證據為 `artifacts/flywheel-evidence.json`。
+- 本輪再次執行 `npm test`：126/126 通過。正式模式容器的非 root、512 MiB、權限及應用重建後 MongoDB 持久性檢查通過，見 `artifacts/deployment-evidence.json`。
+- 完成合併後仍需在 Render → focusflow → Manual Deploy → Deploy latest commit，然後以教師／學生帳號驗收新版；本機證據不等於正式 Render／Atlas 驗收。現有資料不需 seed。
+- 不要處理另一個既有 PR #18（展示剪輯腳本），它不屬於本次分支。
+- Claude 不串接：使用者已取消並要求免費優先。短片預設原文編排，完全不呼叫 AI API；現有 Gemini 為選用，是否免費依 Google 帳號方案／額度，不宣稱永久免費，本次未新增付費服務或啟用付費呼叫。
+
+## 已確認的結果
+
+- 獨立審查的 4 個 Important 問題已修正：腳本／發布競態、重複上傳提前成功、BSON 歷史大小、長主題上傳標題超限。後端另補了可重送的退回通知 outbox。
+- `npm test` **126/126 通過**（協調者獨立重跑，`.local/flywheel-final-tests.log`）；`npm run build` 通過；production `npm audit --omit=dev` 為 0 已知漏洞；`git diff --check` 乾淨。
+- 後端針對審查問題測試 **15/15**；來源總量 96 KiB BSON、版本 192 KiB、完整腳本預留 40 版不超過 12 MiB。細節見 [審查紀錄](superpowers/reviews/2026-12-13-teaching-flywheel.md)。
+- `.superpowers/sdd/2026-12-13-teaching-flywheel/` 有本機分工與測試紀錄（ignored，不隨 Git 複製）；關鍵結果已寫入此文件。
+
+## 本輪功能
+
+使用者要求補齊老師示範中的特色流程；新實作已完成本機整合，正式 Render 需 Manual Deploy，尚未將本機證據當成正式驗收。
+
+- 教師熱點／常見問題候選、腳本凍結來源／完整版本／還原／審核／放棄。
+- 真實 30 秒 720×1280 無旁白原文字幕影片；MongoDB 保存、成品審核／發布、學生播放、退回撤權及一次通知。不是剪輯 YouTube 影像。
+- 學生原文來源卡、關鍵字、課程影片時間深連結；LINE 官方綁定 QR，仍需官方帳號設定與真實驗收。
+- 本機整合測試 126 項通過、production build、真實 MongoDB／瀏覽器全流程通過；證據 `artifacts/flywheel-evidence.json`。詳細操作與限制見 [teaching-flywheel.md](teaching-flywheel.md)。
+- 未進行正式資料或帳號變更，未發送外部訊息。外部 LINE、SMTP、YouTube OAuth 上傳／改私人、YouTube 學習進度、完整事件稽核等仍待後續接通／驗收。
+
+---
+
 # FocusFlow 交接 — 2026-12-12（台北）
 
 ## 最新狀態（2026-12-12 下午）

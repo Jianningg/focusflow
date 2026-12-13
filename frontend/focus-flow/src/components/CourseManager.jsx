@@ -1,4 +1,5 @@
 import CourseTools from "./CourseTools";
+import LearningStudio from "./LearningStudio";
 import React, { useState, useEffect } from "react";
 import {
   Plus,
@@ -11,7 +12,7 @@ import {
 } from "lucide-react";
 import { api } from "../api";
 import { Alert, time, Empty, upload } from "./shared";
-export default function CourseManager({ data, refresh }) {
+export default function CourseManager({ data, refresh, onSeek }) {
   const id = data.course._id,
     [error, setError] = useState(""),
     [success, setSuccess] = useState(""),
@@ -79,6 +80,7 @@ export default function CourseManager({ data, refresh }) {
   return (
     <div className="management">
       <Alert error={error} success={success} />
+      <LearningStudio courseId={id} courseTitle={data.course.title} onSeek={onSeek}/>
       <section
         className="card setup-guide"
         aria-labelledby="course-setup-title"

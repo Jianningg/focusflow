@@ -343,6 +343,7 @@ test("signed LINE questions consume the same quota as web and revocation removes
   process.env.LINE_CHANNEL_SECRET = "signature-contract";
   process.env.LINE_CHANNEL_ACCESS_TOKEN = "token-contract";
   process.env.LINE_ANSWER_MODE = "extractive";
+  process.env.PUBLIC_BASE_URL = "https://focusflow.example.test";
   const originalFetch = global.fetch;
   const replies = [];
   global.fetch = async (url, options) =>
@@ -414,6 +415,7 @@ test("signed LINE questions consume the same quota as web and revocation removes
     await webhook("課程 " + course._id, "select");
     for (let i = 0; i < 5; i++) await webhook("正規化", "q" + i);
     assert.match(replies.at(-1).messages[0].text, /正規化減少冗餘/);
+    assert.ok(replies.at(-1).messages[0].text.includes(`https://focusflow.example.test/?video=${video._id}&t=0#course/${course._id}`), 'LINE source links open the authorized course and timestamp');
     assert.equal(
       (
         await api("/courses/" + course._id + "/questions", student, {
@@ -435,6 +437,7 @@ test("signed LINE questions consume the same quota as web and revocation removes
     delete process.env.LINE_CHANNEL_SECRET;
     delete process.env.LINE_CHANNEL_ACCESS_TOKEN;
     delete process.env.LINE_ANSWER_MODE;
+    delete process.env.PUBLIC_BASE_URL;
   }
 });
 test("YouTube upload adapter validates OAuth, private files and actual provider acknowledgements", async () => {
@@ -572,4 +575,16 @@ test("course notifications disappear immediately when enrollment is revoked", as
     ),
     false,
   );
+});
+
+test('LINE binding returns a real official-link QR and remains unavailable without configuration',async()=>{
+ process.env.LINE_CHANNEL_SECRET='qr-test-secret';process.env.LINE_CHANNEL_ACCESS_TOKEN='qr-test-token';process.env.LINE_BOT_ID='@focusflow-test';
+ try{
+  const result=await api('/integrations/line/code',student,{});
+  assert.equal(result.status,201);assert.equal(result.automatic,true);
+  assert.match(result.qrSvg,/<svg[\s>]/);assert.match(result.qrSvg,/<path/);
+  const link=new URL(result.bindingUrl);assert.equal(link.hostname,'line.me');assert.ok(decodeURIComponent(link.search).includes('綁定 '+result.code));
+  assert.ok(Date.parse(result.expiresAt)>Date.now());assert.ok(Date.parse(result.expiresAt)<=Date.now()+600001);
+ }finally{delete process.env.LINE_CHANNEL_SECRET;delete process.env.LINE_CHANNEL_ACCESS_TOKEN;delete process.env.LINE_BOT_ID;}
+ assert.equal((await api('/integrations/line/code',student,{})).status,503);
 });
