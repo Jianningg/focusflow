@@ -1143,3 +1143,16 @@ test("lesson-mode scripts store the AI mini-lesson with the reviewable text and 
     delete process.env.GEMINI_API_KEY;
   }
 });
+
+test("teachers can tuck a script away and bring it back; nothing is deleted", async () => {
+  const s = await make();
+  const hidden = await api("/scripts/" + s._id + "/hidden", teacher, { hidden: true });
+  assert.equal(hidden.status, 200, JSON.stringify(hidden));
+  assert.equal(hidden.script.hidden, true);
+  assert.equal(hidden.script.version, s.version, "tucking away is not a new script version");
+  const listed = (await api("/courses/" + course._id + "/scripts")).scripts.find((x) => x._id === s._id);
+  assert.equal(listed.hidden, true, "still listed so it can be restored");
+  assert.equal((await api("/scripts/" + s._id + "/hidden", teacher, { hidden: "yes" })).status, 400);
+  assert.equal((await api("/scripts/" + s._id + "/hidden", teacher, { hidden: false })).script.hidden, false);
+  assert.ok(await Script.exists({ _id: s._id }));
+});

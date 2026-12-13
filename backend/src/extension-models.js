@@ -34,6 +34,8 @@ export const Script = make("Script", {
   },
   version: { type: Number, default: 1 },
   note: String,
+  // Teacher tucked it away from the workspace; nothing is deleted.
+  hidden: { type: Boolean, default: false },
 });
 export const Short = make("Short", {
   course: String,
