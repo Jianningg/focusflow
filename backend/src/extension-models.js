@@ -59,6 +59,8 @@ export const Short = make("Short", {
   disclosureConfirmed: Boolean,
   note: String,
   publishedAt: Date,
+  // Tucked away from the teacher workspace only; students are unaffected.
+  hidden: { type: Boolean, default: false },
 });
 export const LineBinding = make("LineBinding", {
   user: { type: String, unique: true },

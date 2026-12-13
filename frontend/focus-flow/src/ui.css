@@ -320,6 +320,8 @@
   .studio-selector { margin-block-start: 2rem; }
   .script-heading-tools { display: inline-flex; align-items: center; gap: .5rem; }
   .learning-studio .script-hide { min-width: 44px; min-height: 44px; padding: 0; justify-content: center; font-size: 22px; line-height: 1; color: #525252; }
+  .short-review.is-folded { padding-block: .25rem; }
+  .short-review.is-folded .sectionheading { margin-block: .5rem; }
   .hidden-scripts { margin-block-start: 1.5rem; display: grid; gap: .75rem; justify-items: start; }
   .hidden-scripts .topic-candidate { width: 100%; }
   .short-grid { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,280px),1fr)); gap: 1.5rem; }

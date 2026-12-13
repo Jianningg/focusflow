@@ -338,6 +338,14 @@ test("generated video upload is private, idempotent, range-readable, version-bou
     200,
   );
   assert.ok((await api("/shorts", student)).shorts.some((x) => x._id === id));
+  // Tucking a published short away only tidies the teacher view.
+  const tucked = await api("/shorts/" + id + "/hidden", teacher, { hidden: true });
+  assert.equal(tucked.status, 200, JSON.stringify(tucked));
+  assert.equal(tucked.short.hidden, true);
+  assert.equal(tucked.short.status, "published");
+  assert.ok((await api("/shorts", student)).shorts.some((x) => x._id === id), "students still see it");
+  assert.equal((await api("/shorts/" + id + "/hidden", student, { hidden: false })).status, 403);
+  assert.equal((await api("/shorts/" + id + "/hidden", teacher, { hidden: false })).short.hidden, false);
   assert.equal(
     JSON.stringify(await api("/courses/" + course._id + "/scripts")).includes(
       '"data"',
