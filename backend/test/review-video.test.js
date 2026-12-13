@@ -202,3 +202,90 @@ test("lecture shorts follow the student's answer when sources carry answer point
   assert.equal(outro.stops[0].label, "資料庫管理系統是用來建立、維…");
   assert.equal(createReviewStoryboard({ topic: "主題", evidence: [source()] }).answered, false);
 });
+
+import { narrationLines } from "../src/narration.js";
+
+const lessonFixture = () => ({
+  title: "認識資料庫管理系統",
+  hook: "選課資料放在哪裡？",
+  steps: [
+    { heading: "DBMS 是什麼", say: "資料庫管理系統是用來建立、維護和使用資料庫的軟體", kind: "term", items: ["DBMS", "管理資料庫的軟體"], sources: [1] },
+    { heading: "基本操作", say: "它提供新增、查詢、修改、刪除。", kind: "flow", items: ["新增", "查詢", "修改", "刪除"], sources: [1, 2] },
+  ],
+  example: { say: "像 MySQL。", sources: [1] },
+  summary: ["DBMS 管理資料庫", "四種操作"],
+  quiz: { question: "哪個不是基本操作？", options: ["新增", "查詢", "編譯"], answer: 2, explain: "基本操作是新增、查詢、修改、刪除。" },
+});
+const lessonEvidence = [source({ title: "1-1 概論" }), source({ segment: "seg-2", start: 40, end: 52, title: "1-1 概論" })];
+
+test("the AI lesson narration has one line per scene and matches the server's lines", () => {
+  const lesson = lessonFixture();
+  const lines = reviewVideo.lessonNarration("資料庫管理系統是什麼？", lesson);
+  assert.deepEqual(lines, narrationLines("資料庫管理系統是什麼？", lesson));
+  const board = createReviewStoryboard({ topic: "資料庫管理系統是什麼？", evidence: lessonEvidence, template: "lesson", lesson });
+  assert.equal(lines.length, board.scenes.length);
+  assert.equal(board.narrated, false);
+  assert.match(lines[0], /^同學問：資料庫管理系統是什麼？ 選課資料放在哪裡？$/);
+  assert.match(lines.at(-2), /答案是 C，/);
+});
+
+test("narration is split at the pauses and stretches each scene to fit its voice", () => {
+  const lesson = lessonFixture();
+  const lines = reviewVideo.lessonNarration("資料庫管理系統是什麼？", lesson);
+  const rate = 8000;
+  // Speech-like bursts sized by line length, separated by 0.8 s pauses (plus a 0.25 s mid-line pause).
+  let cursor = 0.3;
+  const spans = lines.map((line) => {
+    const length = Array.from(line).length * 0.18;
+    const span = { from: cursor, to: cursor + length };
+    cursor += length + 0.8;
+    return span;
+  });
+  const samples = new Float32Array(Math.ceil((cursor + 0.3) * rate));
+  spans.forEach(({ from, to }) => {
+    const mid = (from + to) / 2;
+    for (let i = Math.floor(from * rate); i < to * rate; i++) {
+      const t = i / rate;
+      if (Math.abs(t - mid) < 0.125) continue;
+      samples[i] = 0.3 * Math.sin(2 * Math.PI * 220 * t);
+    }
+
+  });
+  const voice = reviewVideo.splitNarration(samples, rate, lines);
+  assert.equal(voice.length, lines.length);
+  voice.forEach((part, i) => {
+    assert.ok(Math.abs(part.offset - spans[i].from) < 0.05, `line ${i} starts near ${spans[i].from}: ${part.offset}`);
+    assert.ok(Math.abs(part.offset + part.duration - spans[i].to) < 0.05, `line ${i} ends near ${spans[i].to}`);
+  });
+  const board = createReviewStoryboard({ topic: "資料庫管理系統是什麼？", evidence: lessonEvidence, template: "lesson", lesson, voice });
+  assert.equal(board.narrated, true);
+  board.scenes.forEach((scene, i) => {
+    assert.ok(scene.end - scene.start >= voice[i].duration + 0.5, `scene ${i} holds its voice`);
+    assert.deepEqual(scene.voice, voice[i]);
+  });
+  const quiz = board.scenes.find((scene) => scene.kind === "quiz");
+  assert.ok(quiz.revealAt > 2.5 && quiz.revealAt < quiz.voice.duration, "the answer shows when the voice says it");
+  assert.equal(board.duration, Math.round(board.scenes.at(-1).end * 10) / 10);
+});
+
+test("every AI lesson scene draws, with and without narration timing", () => {
+  const ctx = new Proxy({}, {
+    get(target, key) {
+      if (key in target) return target[key];
+      if (key === "measureText") return (text) => ({ width: Array.from(String(text)).length * 20 });
+      if (key === "createLinearGradient") return () => ({ addColorStop() {} });
+      return () => {};
+    },
+    set(target, key, value) { target[key] = value; return true; },
+  });
+  const lesson = lessonFixture();
+  const board = createReviewStoryboard({ topic: "資料庫管理系統是什麼？", evidence: lessonEvidence, template: "lesson", lesson });
+  const voice = reviewVideo.lessonNarration("資料庫管理系統是什麼？", lesson).map((line, i) => ({ offset: i * 10, duration: Array.from(line).length * 0.2 }));
+  const voiced = createReviewStoryboard({ topic: "資料庫管理系統是什麼？", evidence: lessonEvidence, template: "lesson", lesson, voice });
+  for (const b of [board, voiced]) {
+    for (const scene of b.scenes) {
+      for (const t of [scene.start, (scene.start + scene.end) / 2, scene.end - 0.05]) reviewVideo.drawReviewFrame(ctx, b, t);
+    }
+  }
+  assert.ok(board.duration > 30, "lessons run longer than the 30-second shorts");
+});
