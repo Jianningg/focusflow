@@ -111,7 +111,7 @@ def scene_outro(frame, t, dur, enter):
     paste_alpha(frame, timg, 0, 650, ease((t - 0.25) / 0.5))
     line = Image.new("RGBA", (760, 3), MIST + (90,))
     paste_alpha(frame, line, (W - 760) / 2, 760, ease((t - 0.3) / 0.5))
-    chips = [["老師原話引用", "一鍵跳到片段"], ["LINE 也能問", "提問熱點", "AI 教學影片"]]
+    chips = [["老師原話引用", "一鍵跳到片段"], ["提問熱點", "AI 教學影片"]]
     sf = font(36, bold=False)
     for row, items in enumerate(chips):
         widths = [sf.getlength(s) + 56 for s in items]
@@ -150,13 +150,12 @@ PLAN = [
      scene_simple("s3-answer", pan=(0, 520), win=1240, cursor=[(0.0, (800, 1200)), (2.3, "citation")], clicks=(2.5,))),
     (2.6, [[("點一下，", False), ("跳回那一段", True)]], None,
      scene_simple("s4-jump", zoom=(1.0, 1.06), cursor=[(0.0, (700, 500)), (0.8, (190, 220))], clicks=(0.9,))),
-    (2.4, [[("LINE 掃一下", False)], [("也能問", True)]], None, scene_simple("s5-line", pan=(60, 60), win=1180)),
     (2.8, [[("學生卡在哪", False)], [("一眼看出", True)]], None,
      scene_simple("t1-hotspots", cursor=[(0.0, (800, 300)), (1.6, (260, 866))], clicks=(1.8,))),
     (4.4, [[("最常問的那題", False)], [("AI 做成", False), ("教學影片", True)]], None, scene_lesson),
     (3.2, [[("動畫・字幕", False)], [("AI 旁白", True), ("一次到位", False)]], None, scene_panel),
     (3.0, [[("老師", False), ("審核", True), ("才公開", False)]], None,
-     scene_simple("t5-publish", pan=(0, 900), win=1180, swap=[(2.25, "t6-published")], note=(2.25, "已發布給修課學生"), cursor=[(0.0, (700, 1500)), (2.0, "publish")], clicks=(2.1,))),
+     scene_publish := scene_simple("t5-publish", pan=(0, 900), win=1180, swap=[(2.25, "t6-published")], note=(2.25, "已發布給修課學生"), cursor=[(0.0, (700, 1500)), (2.0, "publish")], clicks=(2.1,))),
     (4.0, None, None, scene_outro),
 ]
 TYPING_CLICKS = [0.5, 0.7, 1.0, 1.3, 1.6, 2.45]
@@ -204,7 +203,7 @@ def mix(video, out):
             events += [("key.wav", start + k, 1.0) for k in TYPING_CLICKS[:-1]] + [("click.wav", start + TYPING_CLICKS[-1], 1.0)]
         if draw is scene_panel:
             events.append(("pop.wav", start + 1.2, 1.0))
-        if getattr(draw, "clicks", None) and draw is PLAN[8][3]:
+        if draw is scene_publish:
             events.append(("pop.wav", start + 2.25, 1.0))
     events.append(("chime.wav", SCENES[-1][0] + 0.9, 1.0))
     if voiced:
