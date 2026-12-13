@@ -1,0 +1,24 @@
+{
+  "verifiedAt": "2026-12-13T14:26:53.701Z",
+  "scope": "local actual React/CSS with fixture course data; not live deployment",
+  "buildMode": "production",
+  "checks": [
+    "visible checked mark with >=4.5 contrast",
+    "label click and keyboard Space toggle actual React state",
+    "both confirmations required to enable rendering",
+    "unchecking disables rendering",
+    "no text-input padding on checkboxes",
+    "390px layout",
+    "preview recovers after a transient canvas error"
+  ],
+  "visibility": {
+    "checked": true,
+    "padding": "0px",
+    "width": 18,
+    "height": 18,
+    "fill": "oklch(0.22 0.0022 265)",
+    "mark": "oklch(0.986 0.0008 265)",
+    "contrast": 16.536056813013857
+  },
+  "pageErrors": []
+}

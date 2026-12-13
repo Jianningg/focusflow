@@ -1,3 +1,15 @@
+# 最新更新：2026-12-13 勾選框與免費動態短片
+
+本節優先於以下歷史紀錄。使用者回報短片權利確認框勾選後不可見，並選擇免費「動態重點字卡＋圖示」風格。
+
+- 根因：`CitationCard.css` 先建立 `components` layer，導致後續 legacy layer 的白底／padding 蓋過 Master checkbox。`main.jsx` 現在先載入 `ui.css` 的層級宣告；checkbox label 改為 `check`。不是權限或後端寫入失敗。
+- 實際 React／CSS 視覺回歸：修正前勾勾對比 1.04，修正後 16.54；18px／0 padding。文字點擊、鍵盤 Space、兩項確認才能製作、390px，以及 production build 都通過。證據 `artifacts/checkbox-evidence.json`。
+- 新短片預設 kinetic 動態模板，保留 classic。開場提問、原文重點／圖示、閱讀底線、結尾；播放／暫停／時間軸預覽與最終錄製共用繪製函式，免費且不呼叫外部 API。沒有新增 Claude。
+- 完整測試128/128，production build、正式建置 checkbox 回歸與真實30秒新模板錄製／學生播放／退回撤權通過。獨立審查無 Critical／Important；一項預覽錯誤恢復 Minor 已以失敗→通過的瀏覽器案例修正，細節見 `docs/superpowers/reviews/2026-12-13-kinetic-checkbox.md`。實際檔案 VP9、720×1280、600 幀、29.998秒；本機檔案 `.local/flywheel-browser-output.webm`（ignored，勿當正式站證據）。
+- 完成合併後仍須 Render → focusflow → Manual Deploy → Deploy latest commit，再驗收正式站；未更動正式帳號或教材。其他待接外部服務沿用以下紀錄。
+
+---
+
 # 最新交接：2026-12-13 學習熱點與原文複習短片
 
 2026-12-13 使用者要求合併 PR #19。本節優先於以下歷史交接，較早的 handoff 暫停點已接續完成。

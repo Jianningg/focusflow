@@ -1,4 +1,4 @@
-// Original-text cards only. This module never retrieves lecture footage or calls AI.
+// Source-backed motion typography only. No footage, AI, TTS or network requests.
 const WIDTH = 720;
 const HEIGHT = 1280;
 const DURATION = 30;
@@ -33,7 +33,8 @@ function timestamp(seconds) {
 }
 
 /** A 30 second source-backed timeline. `source.text` is the untouched full original. */
-export function createReviewStoryboard({ topic, evidence, courseTitle = "" } = {}) {
+export function createReviewStoryboard({ topic, evidence, courseTitle = "", template = "kinetic", reducedMotion = false } = {}) {
+  if (!["kinetic", "classic"].includes(template)) throw new Error("不支援的短片模板，請選擇 kinetic 或 classic");
   if (typeof topic !== "string" || !topic.trim()) throw new Error("請先提供複習主題");
   if (!Array.isArray(evidence) || !evidence.length) throw new Error("缺少可引用的原文來源");
   const selected = evidence.slice(0, 3);
@@ -58,7 +59,7 @@ export function createReviewStoryboard({ topic, evidence, courseTitle = "" } = {
     });
   });
   scenes.push({ kind: "outro", start: 27, end: DURATION, title, text: "回到課程，重讀原文", courseTitle: course });
-  return { width: WIDTH, height: HEIGHT, fps: FPS, duration: DURATION, scenes };
+  return { width: WIDTH, height: HEIGHT, fps: FPS, duration: DURATION, template, reducedMotion: Boolean(reducedMotion), scenes };
 }
 
 function aborted() {
@@ -89,7 +90,7 @@ function wrappedText(ctx, text, { x = 80, y, width = 560, size = 42, lineHeight 
   visible.forEach((value, index) => ctx.fillText(value, x, y + index * lineHeight));
 }
 
-function drawFrame(ctx, board, elapsed) {
+function drawClassicFrame(ctx, board, elapsed) {
   const scene = board.scenes.find((item) => elapsed >= item.start && elapsed < item.end) || board.scenes.at(-1);
   ctx.fillStyle = "#f3f1e9";
   ctx.fillRect(0, 0, WIDTH, HEIGHT);
@@ -126,10 +127,181 @@ function drawFrame(ctx, board, elapsed) {
   ctx.fillRect(56, 1224, 608 * Math.min(1, elapsed / board.duration), 5);
 }
 
+const INK = "#292b2e";
+const PAPER = "#f5f2eb";
+const MUTED = "#62666b";
+const ACCENT = "#edc17d";
+const clamp = (value, min = 0, max = 1) => Math.max(min, Math.min(max, value));
+const ease = (value) => 1 - (1 - clamp(value)) ** 3;
+
+// The same grapheme-aware layout drives drawing and clipping. Newlines in a quote
+// remain newlines; fit never changes the wording or selects "important" claims.
+function textLines(ctx, text, width, size, weight = 500) {
+  ctx.font = `${weight} ${size}px ${FONT}`;
+  const lines = [];
+  let line = "";
+  for (const char of graphemes(text)) {
+    if (/^(\r\n|\r|\n)$/.test(char)) {
+      lines.push(line);
+      line = "";
+    } else if (line && ctx.measureText(line + char).width > width) {
+      lines.push(line);
+      line = char;
+    } else line += char;
+  }
+  lines.push(line);
+  return lines;
+}
+
+function fittedText(ctx, text, { width, height, size, minSize, weight = 700, leading = 1.3 }) {
+  let lines;
+  for (; size >= minSize; size--) {
+    lines = textLines(ctx, text, width, size, weight);
+    if (lines.length * size * leading <= height) break;
+  }
+  size = Math.max(size, minSize);
+  lines = textLines(ctx, text, width, size, weight);
+  const maxLines = Math.max(1, Math.floor(height / (size * leading)));
+  const clipped = lines.length > maxLines;
+  lines = lines.slice(0, maxLines);
+  if (clipped) {
+    const last = graphemes(lines.at(-1));
+    while (last.length && ctx.measureText(last.join("") + "…").width > width) last.pop();
+    lines[lines.length - 1] = last.join("") + "…";
+  }
+  return { lines, size, lineHeight: size * leading, clipped };
+}
+
+function inkText(ctx, text, x, y, size, color = INK, weight = 600) {
+  ctx.font = `${weight} ${size}px ${FONT}`;
+  ctx.fillStyle = color;
+  ctx.fillText(text, x, y);
+}
+
+// Draw vector paths rather than emoji so every browser uses the same icon.
+function icon(ctx, type, x, y, size, color = INK) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.scale(size / 48, size / 48);
+  ctx.strokeStyle = color;
+  ctx.lineWidth = 2.3;
+  ctx.lineCap = "round";
+  ctx.lineJoin = "round";
+  ctx.beginPath();
+  if (type === "document") {
+    ctx.moveTo(11, 5); ctx.lineTo(30, 5); ctx.lineTo(38, 13); ctx.lineTo(38, 43); ctx.lineTo(11, 43); ctx.closePath();
+    ctx.moveTo(29, 5); ctx.lineTo(29, 14); ctx.lineTo(38, 14);
+    for (const y of [23, 30, 37]) { ctx.moveTo(18, y); ctx.lineTo(31, y); }
+  } else if (type === "lightbulb") {
+    ctx.moveTo(17, 32); ctx.bezierCurveTo(17, 25, 10, 24, 10, 16);
+    ctx.bezierCurveTo(10, -1, 38, -1, 38, 16); ctx.bezierCurveTo(38, 24, 31, 25, 31, 32); ctx.closePath();
+    ctx.moveTo(18, 38); ctx.lineTo(30, 38); ctx.moveTo(21, 43); ctx.lineTo(27, 43);
+    ctx.moveTo(24, 32); ctx.lineTo(24, 20); ctx.moveTo(19, 16); ctx.lineTo(24, 21); ctx.lineTo(29, 16);
+  } else if (type === "book") {
+    ctx.moveTo(24, 10); ctx.bezierCurveTo(16, 5, 8, 5, 3, 7); ctx.lineTo(3, 38);
+    ctx.bezierCurveTo(10, 36, 17, 37, 24, 42); ctx.bezierCurveTo(31, 37, 38, 36, 45, 38);
+    ctx.lineTo(45, 7); ctx.bezierCurveTo(39, 5, 31, 5, 24, 10); ctx.lineTo(24, 42);
+  } else {
+    ctx.arc(24, 24, 20, 0, Math.PI * 2);
+    ctx.moveTo(14, 24); ctx.lineTo(21, 31); ctx.lineTo(34, 17);
+  }
+  ctx.stroke();
+  ctx.restore();
+}
+
+function drawKineticFrame(ctx, board, elapsed) {
+  const scene = board.scenes.find((item) => elapsed >= item.start && elapsed < item.end) || board.scenes.at(-1);
+  const local = elapsed - scene.start;
+  const motion = !board.reducedMotion;
+  const entrance = motion ? ease(local / 0.65) : 1;
+  const phase = clamp(local / (scene.end - scene.start));
+  ctx.fillStyle = PAPER;
+  ctx.fillRect(0, 0, WIDTH, HEIGHT);
+  ctx.textBaseline = "top";
+  ctx.fillStyle = INK;
+  ctx.fillRect(0, 0, WIDTH, 122);
+  inkText(ctx, "FOCUSFLOW", 48, 43, 27, PAPER, 800);
+  inkText(ctx, "原文複習 / 30s", 447, 46, 21, PAPER, 500);
+
+  if (scene.kind === "source") {
+    inkText(ctx, "帶著問題，讀原文", 48, 153, 22, MUTED, 500);
+    const title = fittedText(ctx, scene.title, { width: 624, height: 118, size: 42, minSize: 28 });
+    title.lines.forEach((line, i) => inkText(ctx, line, 48, 199 + i * title.lineHeight, title.size));
+    ctx.save();
+    ctx.translate(24 * (1 - entrance), 0);
+    inkText(ctx, String(scene.index).padStart(2, "0"), 43, 328, 88, INK, 800);
+    ctx.restore();
+    inkText(ctx, `原文引用  /  ${String(scene.total).padStart(2, "0")} 段`, 173, 346, 23, MUTED);
+    inkText(ctx, "逐段閱讀・回到來源", 173, 383, 19, MUTED, 400);
+    icon(ctx, ["document", "lightbulb", "book"][scene.index - 1], 600, 342, 56);
+
+    ctx.fillStyle = "#ffffff";
+    ctx.fillRect(48, 446, 624, 594);
+    ctx.fillStyle = ACCENT;
+    ctx.fillRect(48, 446, 5, 594);
+    const quote = fittedText(ctx, scene.text, { width: 552, height: 510, size: 45, minSize: 32, weight: 650, leading: 1.35 });
+    const activeLine = motion ? Math.min(quote.lines.length - 1, Math.floor(phase * quote.lines.length)) : 0;
+    quote.lines.forEach((line, i) => {
+      const reveal = motion ? ease((local - i * 0.065) / 0.46) : 1;
+      const y = 483 + i * quote.lineHeight;
+      ctx.save();
+      // Keep exact source text legible even at a scene cut; movement supplies
+      // the entrance rhythm, and the underline follows reading order.
+      ctx.globalAlpha = 0.45 + 0.55 * reveal;
+      ctx.translate(0, motion ? 14 * (1 - reveal) : 0);
+      ctx.font = `650 ${quote.size}px ${FONT}`;
+      if (i === activeLine && line.trim()) {
+        ctx.fillStyle = ACCENT;
+        ctx.fillRect(84, y + quote.size * 0.88, Math.min(552, ctx.measureText(line).width), quote.size * 0.22);
+      }
+      inkText(ctx, line, 84, y, quote.size, INK, 650);
+      ctx.restore();
+    });
+    inkText(ctx, scene.truncated || quote.clipped ? "原文節錄 … · 完整文字請回來源片段" : "原文引用 · 完整文字請回來源片段", 48, 1070, 21, MUTED, 500);
+    wrappedText(ctx, scene.caption, { x: 48, y: 1110, width: 624, size: 23, lineHeight: 31, maxLines: 2, color: INK, weight: 600 });
+    inkText(ctx, scene.reference, 48, 1190, 20, MUTED, 400);
+  } else {
+    const outro = scene.kind === "outro";
+    inkText(ctx, outro ? "30 秒之後 / 回到來源" : "開始之前 / 想一想", 48, 166, 23, MUTED);
+    ctx.save();
+    ctx.translate(0, 24 * (1 - entrance));
+    icon(ctx, outro ? "check" : "lightbulb", 54, 246, 78);
+    inkText(ctx, outro ? "回到課程，" : "這一段，", 48, 368, 64, INK, 800);
+    inkText(ctx, outro ? "重讀原文。" : "你記住了什麼？", 48, 454, 64, INK, 800);
+    ctx.fillStyle = ACCENT;
+    ctx.fillRect(48, 550, (outro ? 350 : 550) * entrance, 9);
+    ctx.restore();
+    inkText(ctx, "複習主題", 48, 622, 22, MUTED, 500);
+    const title = fittedText(ctx, scene.title, { width: 624, height: 348, size: 54, minSize: 30 });
+    title.lines.forEach((line, i) => inkText(ctx, line, 48, 672 + i * title.lineHeight, title.size, INK, 800));
+    icon(ctx, outro ? "book" : "document", 51, 1078, 42, MUTED);
+    wrappedText(ctx, scene.courseTitle || "課程原文", { x: 112, y: 1082, width: 560, size: 25, lineHeight: 34, maxLines: 2, color: MUTED });
+    inkText(ctx, "原文引用 · 無聲複習短片", 48, 1190, 21, MUTED, 400);
+  }
+  ctx.fillStyle = "#d8d7d2";
+  ctx.fillRect(48, 1241, 624, 5);
+  ctx.fillStyle = INK;
+  ctx.fillRect(48, 1241, 624 * clamp(elapsed / board.duration), 5);
+}
+
+/** Deterministic canvas frame for previews and recording; elapsed seconds clamp to 0..30. */
+export function drawReviewFrame(ctx, board, elapsed = 0) {
+  const template = board.template ?? "classic"; // Existing saved storyboards retain their cards.
+  if (!["kinetic", "classic"].includes(template)) throw new Error("不支援的短片模板");
+  const time = clamp(Number.isFinite(elapsed) ? elapsed : 0, 0, board.duration);
+  ctx.save();
+  try {
+    ctx.globalAlpha = 1;
+    ctx.globalCompositeOperation = "source-over";
+    if (template === "kinetic") drawKineticFrame(ctx, board, time);
+    else drawClassicFrame(ctx, board, time);
+  } finally { ctx.restore(); }
+}
+
 /** Records real-time silent 720×1280 original-text cards. Progress is monotonic 0..1. */
-export async function renderReviewVideo({ topic, evidence, courseTitle, onProgress, signal } = {}) {
+export async function renderReviewVideo({ topic, evidence, courseTitle, template = "kinetic", reducedMotion = false, onProgress, signal } = {}) {
   if (signal?.aborted) throw aborted();
-  const board = createReviewStoryboard({ topic, evidence, courseTitle });
+  const board = createReviewStoryboard({ topic, evidence, courseTitle, template, reducedMotion });
   if (typeof document === "undefined" || typeof MediaRecorder === "undefined") {
     throw new Error("此瀏覽器不支援短片錄影，請使用新版 Chrome、Edge 或 Safari");
   }
@@ -141,7 +313,7 @@ export async function renderReviewVideo({ topic, evidence, courseTitle, onProgre
   const mimeType = ["video/webm;codecs=vp9", "video/webm;codecs=vp8", "video/webm", "video/mp4;codecs=avc1.42E01E", "video/mp4"]
     .find((type) => MediaRecorder.isTypeSupported(type));
   if (!mimeType) throw new Error("此瀏覽器沒有支援的 WebM 或 MP4 錄影格式");
-  drawFrame(ctx, board, 0);
+  drawReviewFrame(ctx, board, 0);
   const stream = canvas.captureStream(FPS);
   let recorder;
   let animation;
@@ -201,7 +373,7 @@ export async function renderReviewVideo({ topic, evidence, courseTitle, onProgre
           if (finished || completed) return;
           try {
             const elapsed = Math.min(board.duration, (performance.now() - start) / 1000);
-            drawFrame(ctx, board, elapsed);
+            drawReviewFrame(ctx, board, elapsed);
             report(Math.min(0.99, elapsed / board.duration));
             animation = requestAnimationFrame(frame);
           } catch (error) { fail(error); }
@@ -211,7 +383,7 @@ export async function renderReviewVideo({ topic, evidence, courseTitle, onProgre
           if (finished) return;
           completed = true;
           cancelAnimationFrame(animation);
-          drawFrame(ctx, board, board.duration);
+          drawReviewFrame(ctx, board, board.duration);
           recorder.stop();
         }, board.duration * 1000);
       } catch (error) { fail(error); }
