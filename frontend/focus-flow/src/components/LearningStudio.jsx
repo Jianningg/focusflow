@@ -83,7 +83,7 @@ function ScriptPanel({script:s,busy,run,onRender,courseTitle}){
   <p className="microcopy">{s.mode==='extractive'?'原文編排，未使用生成式 AI':'Gemini 腳本，請核對所有來源'} · 凍結 {s.evidence?.length||0} 個原文片段</p>
   <label className="field">腳本版本<select className="select" value={version} onChange={e=>setVersion(Number(e.target.value))}>{history.map(h=><option key={h.version} value={h.version}>v{h.version} · {statuses[h.status]||h.status}</option>)}</select></label>
   <pre className="script-text">{selected.text}</pre>
-  <details><summary>核對凍結來源原文</summary>{(selected.evidence||[]).map((e,i)=><blockquote key={i}><b>[{i+1}] {e.title||'教材'} · {time(e.start)}–{time(e.end)}</b><p>{e.text}</p></blockquote>)}</details>
+  <details><summary>核對凍結來源原文</summary>{(selected.evidence||[]).map((e,i)=><blockquote key={i}><b>[{i+1}] {e.title||'教材'} · {time(e.start)}–{time(e.end)}</b>{e.point&&<p><b>重點（AI 回答）：</b>{e.point}</p>}<p>{e.text}</p></blockquote>)}</details>
   <div className="studio-actions">
    <button className="btn" disabled={busy} onClick={()=>run(()=>navigator.clipboard.writeText(selected.text),'腳本已複製')}>複製完整腳本</button>
    {Number(version)!==s.version&&s.status!=='discarded'&&<button className="btn" disabled={busy} onClick={()=>run(()=>api(`/scripts/${s._id}/restore`,{version:s.version,restoreVersion:Number(version)}),'舊內容已還原為新的草稿版本')}>還原此版本為新草稿</button>}

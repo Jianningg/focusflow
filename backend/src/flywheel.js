@@ -196,7 +196,26 @@ async function studentQuestions(course) {
     .sort({ createdAt: 1 })
     .lean();
 }
-function evidenceOf(segments, videos) {
+// Pair each cited segment with the sentence of the student's AI answer that
+// cites it ("[2]" -> citations[1]), so a short can follow the answer. Original
+// text answers (extractive mode) and old "[S11]" answers yield no points.
+function answerPoints(q, segments) {
+  const points = new Map();
+  if (!q || q.mode === "extractive" || typeof q.answer !== "string") return points;
+  const sentences = q.answer.split(/(?<=[。！？!?；;]|\.\s)/);
+  for (const sentence of sentences) {
+    const refs = [...sentence.matchAll(/\[(\d+(?:\s*[,，、]\s*\d+)*)\]/g)].flatMap((m) => m[1].match(/\d+/g).map(Number));
+    const text = sentence.replace(/\s*\[(\d+(?:\s*[,，、]\s*\d+)*)\]/g, "").replace(/[。！？!?；;，,.\s]+$/, "").trim();
+    if (!text) continue;
+    for (const n of refs) {
+      const c = (q.citations || [])[n - 1];
+      const seg = c && resolvedSegments({ citations: [c] }, segments)[0];
+      if (seg && !points.has(String(seg._id))) points.set(String(seg._id), text.slice(0, 200));
+    }
+  }
+  return points;
+}
+function evidenceOf(segments, videos, points = new Map()) {
   return segments.map((s) => ({
     segment: String(s._id),
     video: s.video,
@@ -204,19 +223,22 @@ function evidenceOf(segments, videos) {
     start: s.start,
     end: s.end,
     text: s.text,
+    ...(points.has(String(s._id)) ? { point: points.get(String(s._id)), pointBy: "ai-answer" } : {}),
   }));
 }
 async function scriptText(topic, evidence, mode) {
   evidenceBudget(evidence);
   if (mode === "extractive")
     return bounded(
-      "原文複習腳本（僅引用來源，未使用生成式 AI）\n" +
+      (evidence.some((s) => s.point)
+        ? "原文複習腳本（重點取自學生提問的 AI 回答，原文未改寫）\n"
+        : "原文複習腳本（僅引用來源，未使用生成式 AI）\n") +
         topic +
         "\n" +
         evidence
           .map(
             (s, i) =>
-              `[${i + 1}] ${s.text}\n來源：${s.title || "課程影片"} ${s.start}–${s.end} 秒`,
+              `[${i + 1}] ${s.point ? `重點：${s.point}\n原文：` : ""}${s.text}\n來源：${s.title || "課程影片"} ${s.start}–${s.end} 秒`,
           )
           .join("\n"),
       "腳本",
@@ -443,7 +465,8 @@ export function flywheelRoutes(r) {
       await courseAccess(req.user, course);
       const topic = bounded(req.body.topic, "腳本主題", 300);
       const scope = await sourceScope(course);
-      let segments;
+      let segments,
+        points = new Map();
       if (req.body.questionId) {
         const q = await Message.findOne({
           _id: id(req.body.questionId),
@@ -452,6 +475,7 @@ export function flywheelRoutes(r) {
         const user =
           q && (await User.findOne({ _id: q.user, role: "student" }));
         segments = user ? resolvedSegments(q, scope.segments) : [];
+        if (user) points = answerPoints(q, scope.segments);
       } else {
         // Legacy manual topics may predate video records; retain their existing source path.
         segments = scope.segments.length
@@ -462,7 +486,7 @@ export function flywheelRoutes(r) {
               .lean();
       }
       if (!segments.length) fail(422, "課程尚無可引用逐字稿或問題來源已失效");
-      const evidence = evidenceOf(segments, scope.videos),
+      const evidence = evidenceOf(segments, scope.videos, points),
         mode = req.body.mode || "gemini",
         text = await scriptText(topic, evidence, mode);
       const initial = {
