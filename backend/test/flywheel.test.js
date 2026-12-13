@@ -1081,3 +1081,65 @@ test("scripts from an AI-answered question carry the answer sentence that cites 
   const plain = await make();
   assert.equal(plain.evidence.some((e) => "point" in e), false);
 });
+
+test("lesson-mode scripts store the AI mini-lesson with the reviewable text and history", async () => {
+  const original = global.fetch;
+  process.env.GEMINI_API_KEY = "lesson-flow";
+  const lessonJSON = {
+    sufficient: true, title: "正規化", hook: "資料為什麼會重複？",
+    steps: [
+      { heading: "重複的問題", say: "正規化可以減少重複資料。", kind: "bullets", items: ["減少重複"], sources: [1] },
+      { heading: "怎麼做", say: "依規則拆表。", kind: "flow", items: ["找重複", "拆表"], sources: [1] },
+    ],
+    summary: ["減少重複"], quiz: { question: "正規化減少什麼？", options: ["重複", "速度", "顏色"], answer: 0, explain: "減少重複資料。" },
+  };
+  global.fetch = async (url, init) =>
+    String(url).startsWith("https://generativelanguage.googleapis.com")
+      ? new Response(JSON.stringify({ candidates: [{ content: { parts: [{ text: JSON.stringify(lessonJSON) }] } }] }), { status: 200 })
+      : original(url, init);
+  try {
+    const r = await api("/courses/" + course._id + "/scripts", teacher, { topic: "Why normalize?", questionId: String(question._id), mode: "lesson" });
+    assert.equal(r.status, 201, JSON.stringify(r));
+    assert.equal(r.script.mode, "lesson");
+    assert.equal(r.script.lesson.steps.length, 2);
+    assert.equal(r.script.lesson.quiz.answer, 0);
+    assert.match(r.script.text, /AI 教學影片腳本/);
+    const listed = (await api("/courses/" + course._id + "/scripts")).scripts.find((s) => s._id === r.script._id);
+    assert.equal(listed.history[0].lesson.title, "正規化");
+
+    // AI narration: only for the approved version, one TTS call shared by retries.
+    const voice = (version) => fetch(base + "/scripts/" + r.script._id + "/narration", {
+      method: "POST",
+      headers: { Authorization: "Bearer " + token(teacher), "Content-Type": "application/json" },
+      body: JSON.stringify({ version }),
+    });
+    assert.equal((await voice(r.script.version)).status, 409, "drafts cannot be narrated");
+    const approved = await api("/scripts/" + r.script._id, teacher, { status: "approved", version: r.script.version }, "PATCH");
+    assert.equal(approved.status, 200, JSON.stringify(approved));
+    const calls = [];
+    const pcm = Buffer.alloc(24000 * 2);
+    global.fetch = async (url, init) => {
+      if (!String(url).startsWith("https://generativelanguage.googleapis.com")) return original(url, init);
+      calls.push({ url: String(url), body: JSON.parse(init.body) });
+      return new Response(JSON.stringify({ candidates: [{ content: { parts: [{ inlineData: { mimeType: "audio/L16;codec=pcm;rate=24000", data: pcm.toString("base64") } }] } }] }), { status: 200 });
+    };
+    const first = await voice(approved.script.version);
+    assert.equal(first.status, 200, await first.clone().text());
+    assert.equal(first.headers.get("content-type"), "audio/wav");
+    const wav = Buffer.from(await first.arrayBuffer());
+    assert.equal(wav.toString("ascii", 0, 4), "RIFF", "headerless PCM is wrapped as WAV");
+    assert.equal(wav.length, 44 + pcm.length);
+    assert.equal((await voice(approved.script.version)).status, 200);
+    assert.equal(calls.length, 1, "preview and render share one TTS call");
+    assert.match(calls[0].url, /gemini-3\.8-flash-tts:generateContent$/);
+    assert.deepEqual(calls[0].body.generationConfig.responseModalities, ["AUDIO"]);
+    const spoken = calls[0].body.contents[0].parts[0].text;
+    assert.match(spoken, /同學問：Why normalize\?/);
+    assert.match(spoken, /正規化可以減少重複資料。/);
+    assert.match(spoken, /答案是 A/);
+    assert.equal((await voice(approved.script.version)).headers.get("x-narration-lines"), String(spoken.split("\n\n").length));
+  } finally {
+    global.fetch = original;
+    delete process.env.GEMINI_API_KEY;
+  }
+});

@@ -35,7 +35,7 @@ function timestamp(seconds) {
 }
 
 /** A 30 second source-backed timeline. `source.text` is the untouched full original. */
-export const REVIEW_TEMPLATES = ["lecture", "kinetic", "classic"];
+export const REVIEW_TEMPLATES = ["lesson", "lecture", "kinetic", "classic"];
 
 function shortTime(seconds) {
   const whole = Math.max(0, Math.floor(seconds));
@@ -105,8 +105,129 @@ function lectureStoryboard({ title, course, selected, reducedMotion }) {
   return { width: WIDTH, height: HEIGHT, fps: FPS, duration: DURATION, template: "lecture", answered, reducedMotion: Boolean(reducedMotion), scenes };
 }
 
-export function createReviewStoryboard({ topic, evidence, courseTitle = "", template = "lecture", reducedMotion = false } = {}) {
-  if (!REVIEW_TEMPLATES.includes(template)) throw new Error("不支援的短片模板，請選擇 lecture、kinetic 或 classic");
+const voiceClip = (value, max) => graphemes(String(value || "").replace(/\s+/g, " ").trim()).slice(0, max).join("");
+const voiceEnd = (text) => (text && !/[。！？!?]$/.test(text) ? `${text}。` : text);
+
+/** Spoken line per lesson scene; mirrors backend narrationLines (a test checks). */
+export function lessonNarration(topic, lesson) {
+  if (!lesson?.steps?.length) return [];
+  const lines = [voiceEnd(`同學問：${voiceClip(topic, 60)}`) + (lesson.hook ? ` ${voiceEnd(lesson.hook)}` : "")];
+  lesson.steps.slice(0, 4).forEach((step) => lines.push(voiceEnd(step.say)));
+  if (lesson.example?.say) lines.push(voiceEnd(`舉個例子，${lesson.example.say}`));
+  if (lesson.summary?.length) lines.push(voiceEnd(`重點整理：${lesson.summary.slice(0, 3).join("；")}`));
+  if (lesson.quiz) lines.push(`小測驗：${voiceEnd(lesson.quiz.question)} 答案是 ${"ABC"[lesson.quiz.answer]}，${voiceEnd(lesson.quiz.explain || lesson.quiz.options[lesson.quiz.answer])}`);
+  lines.push("想聽完整講解，回到課程看老師的原片。");
+  return lines;
+}
+
+/**
+ * Splits one narration recording into per-scene parts. Boundaries start where
+ * the text length predicts and snap to the longest pause nearby.
+ * `samples` is mono Float32 audio; returns [{ offset, duration }] in seconds.
+ */
+export function splitNarration(samples, sampleRate, lines) {
+  const hop = Math.round(sampleRate * 0.02);
+  const frames = Math.floor(samples.length / hop);
+  if (!frames || !lines.length) return [];
+  const level = new Float32Array(frames);
+  let peak = 0;
+  for (let f = 0; f < frames; f++) {
+    let sum = 0;
+    for (let i = f * hop; i < (f + 1) * hop; i++) sum += samples[i] * samples[i];
+    level[f] = Math.sqrt(sum / hop);
+    peak = Math.max(peak, level[f]);
+  }
+  const quiet = Math.max(0.004, peak * 0.06);
+  let first = 0, last = frames - 1;
+  while (first < last && level[first] < quiet) first++;
+  while (last > first && level[last] < quiet) last--;
+  const weights = lines.map((line) => Math.max(1, graphemes(line).length));
+  const total = weights.reduce((a, b) => a + b, 0);
+  const cuts = [first];
+  let acc = 0;
+  for (let k = 0; k < lines.length - 1; k++) {
+    acc += weights[k];
+    const guess = first + Math.round((last - first) * acc / total);
+    const reach = Math.max(25, Math.round((last - first) * Math.min(weights[k], weights[k + 1]) / total * 0.6));
+    const lo = Math.max(cuts.at(-1) + 5, guess - reach), hi = Math.min(last - 5, guess + reach);
+    let best = guess, bestRun = -1;
+    for (let f = lo; f <= hi; f++) {
+      if (level[f] >= quiet) continue;
+      let g = f;
+      while (g + 1 <= hi && level[g + 1] < quiet) g++;
+      const run = g - f + 1, mid = Math.round((f + g) / 2);
+      // Longer pauses win; ties go to the one nearer the text-length guess.
+      if (run > bestRun || (run === bestRun && Math.abs(mid - guess) < Math.abs(best - guess))) { best = mid; bestRun = run; }
+      f = g;
+    }
+    cuts.push(Math.max(cuts.at(-1) + 1, Math.min(last, best)));
+  }
+  cuts.push(last + 1);
+  return lines.map((_, k) => {
+    let a = cuts[k], b = cuts[k + 1];
+    while (a < b && level[a] < quiet) a++;
+    while (b > a && level[b - 1] < quiet) b--;
+    return { offset: (a * hop) / sampleRate, duration: Math.max(0.2, ((b - a) * hop) / sampleRate) };
+  });
+}
+
+function cuesFor(text, span) {
+  const chunks = text ? subtitleChunks(text, 26) : [];
+  const total = chunks.reduce((a, c) => a + graphemes(c).length, 0) || 1;
+  let at = 0;
+  return chunks.map((chunk) => {
+    const cue = { at, text: chunk };
+    at += span * graphemes(chunk).length / total;
+    return cue;
+  });
+}
+
+/** AI mini-lesson: hook, steps with diagrams, example, summary, quiz, outro.
+ * With `voice` (per-scene narration parts), scenes stretch to fit the voice. */
+function lessonStoryboard({ title, topic, course, selected, lesson, voice, reducedMotion }) {
+  if (!lesson || !Array.isArray(lesson.steps) || !lesson.steps.length) throw new Error("這份腳本沒有 AI 教學內容，請改用其他樣式或重新產生腳本");
+  const stop = (n) => {
+    const source = selected[n - 1] || null;
+    return source ? { time: shortTime(source.start), label: excerpt(String(source.title || "課程影片"), 18).text, start: source.start } : null;
+  };
+  const stops = (list) => (Array.isArray(list) ? list : []).map(stop).filter(Boolean);
+  const len = (text) => graphemes(String(text || "")).length;
+  const plan = [{ kind: "intro", length: 4.5, headline: title, say: lesson.hook || "", eyebrow: "學生常問的問題" }];
+  lesson.steps.slice(0, 4).forEach((step, index) => plan.push({
+    kind: "step", length: Math.min(9, Math.max(5.5, 3 + len(step.say) / 7)), step: index + 1,
+    headline: step.heading, say: step.say, visual: step.kind, items: (step.items || []).slice(0, 4), sources: stops(step.sources),
+  }));
+  if (lesson.example?.say) plan.push({ kind: "example", length: Math.min(8, Math.max(5, 3 + len(lesson.example.say) / 7)), headline: "舉個例子", say: lesson.example.say, sources: stops(lesson.example.sources) });
+  if (lesson.summary?.length) plan.push({ kind: "summary", length: 5, headline: "重點整理", items: lesson.summary.slice(0, 3), say: "" });
+  if (lesson.quiz) plan.push({ kind: "quiz", length: 8, headline: "小測驗", quiz: lesson.quiz, say: lesson.quiz.explain || "" });
+  const all = [...new Map(selected.map((s, i) => [i, stop(i + 1)])).values()].filter(Boolean);
+  plan.push({ kind: "outro", length: 4, headline: "回到課程，聽老師完整講解", stops: all.slice(0, 3), courseTitle: course, say: "" });
+  const lines = lessonNarration(topic, lesson);
+  const voiced = Array.isArray(voice) && voice.length === plan.length && lines.length === plan.length;
+  let at = 0;
+  const scenes = plan.map((scene, index) => {
+    const part = voiced ? voice[index] : null;
+    const length = part ? Math.max(scene.kind === "quiz" ? 6 : 3.5, Math.round((part.duration + 0.9) * 10) / 10) : scene.length;
+    let revealAt = 4.5;
+    if (scene.kind === "quiz" && part) {
+      const line = lines[index], cut = line.indexOf("答案是");
+      revealAt = Math.max(2.5, part.duration * (cut > 0 ? len(line.slice(0, cut)) / len(line) : 0.5));
+    }
+    const captionStart = scene.kind === "quiz" ? revealAt : 0;
+    const span = part ? Math.max(1, part.duration - captionStart) : Math.max(1, length - captionStart - 0.4);
+    const value = {
+      ...scene, title, start: at, end: at + length, chapter: index + 1, chapters: plan.length,
+      subtitles: scene.say ? subtitleChunks(scene.say, 26) : [], cues: cuesFor(scene.say, span), revealAt,
+      ...(part ? { voice: { offset: part.offset, duration: part.duration }, line: lines[index] } : {}),
+    };
+    at += length;
+    return value;
+  });
+  return { width: WIDTH, height: HEIGHT, fps: FPS, duration: Math.round(at * 10) / 10, template: "lesson", lessonTitle: lesson.title || title, narrated: voiced, reducedMotion: Boolean(reducedMotion), scenes };
+}
+
+export function createReviewStoryboard({ topic, evidence, courseTitle = "", template = "lecture", lesson = null, voice = null, reducedMotion = false } = {}) {
+  if (!REVIEW_TEMPLATES.includes(template)) throw new Error("不支援的短片模板，請選擇 lesson、lecture、kinetic 或 classic");
   if (typeof topic !== "string" || !topic.trim()) throw new Error("請先提供複習主題");
   if (!Array.isArray(evidence) || !evidence.length) throw new Error("缺少可引用的原文來源");
   const selected = evidence.slice(0, 3);
@@ -120,6 +241,7 @@ export function createReviewStoryboard({ topic, evidence, courseTitle = "", temp
   const title = excerpt(topic.trim(), 120).text;
   const course = excerpt(String(courseTitle || ""), 70).text;
   if (template === "lecture") return lectureStoryboard({ title, course, selected, reducedMotion });
+  if (template === "lesson") return lessonStoryboard({ title, topic: topic.trim(), course, selected: evidence, lesson, voice, reducedMotion });
   const scenes = [{ kind: "intro", start: 0, end: 3, title, text: "原文複習短片", courseTitle: course }];
   selected.forEach((source, index) => {
     const quote = excerpt(source.text, 150);
@@ -548,6 +670,289 @@ function drawLectureFrame(ctx, board, elapsed, footage) {
   }
 }
 
+function captionBox(ctx, scene, local, motion, y = 1010, h = 160) {
+  const cards = scene.subtitles;
+  if (!cards.length) return;
+  let index, since;
+  if (scene.cues?.length === cards.length) {
+    index = Math.max(0, scene.cues.findLastIndex((cue) => local >= cue.at));
+    since = local - scene.cues[index].at;
+  } else {
+    const span = (scene.end - scene.start) / cards.length;
+    index = Math.min(cards.length - 1, Math.floor(local / span));
+    since = local - index * span;
+  }
+  const fade = motion ? ease(since / 0.3) : 1;
+  roundedRect(ctx, 48, y, 624, h, 20);
+  ctx.fillStyle = "rgba(8,19,24,0.72)";
+  ctx.fill();
+  ctx.strokeStyle = "rgba(244,247,246,0.14)";
+  ctx.lineWidth = 2;
+  ctx.stroke();
+  const sub = fittedText(ctx, cards[index], { width: 572, height: h - 36, size: 36, minSize: 26, weight: 600, leading: 1.42 });
+  const top = y + (h - sub.lines.length * sub.lineHeight) / 2;
+  ctx.save();
+  ctx.globalAlpha = 0.3 + 0.7 * fade;
+  sub.lines.forEach((line, i) => inkText(ctx, line, 74, top + i * sub.lineHeight, sub.size, SNOW, 600));
+  ctx.restore();
+}
+
+function sourceChip(ctx, scene) {
+  const first = scene.sources?.[0];
+  if (!first) return;
+  const text = `出處　${first.time}　${first.label}${scene.sources.length > 1 ? ` 等 ${scene.sources.length} 段` : ""}`;
+  ctx.font = `600 22px ${FONT}`;
+  const w = Math.min(624, ctx.measureText(text).width + 40);
+  roundedRect(ctx, 48, 1186, w, 40, 20);
+  ctx.fillStyle = "rgba(242,189,75,0.14)";
+  ctx.fill();
+  inkText(ctx, text, 68, 1193, 22, GOLD, 600);
+}
+
+function numberDot(ctx, n, x, y, r, fill = GOLD, color = NIGHT) {
+  ctx.beginPath();
+  ctx.arc(x, y, r, 0, Math.PI * 2);
+  ctx.fillStyle = fill;
+  ctx.fill();
+  ctx.textBaseline = "middle";
+  ctx.font = `800 ${Math.round(r * 1.1)}px ${FONT}`;
+  ctx.fillStyle = color;
+  const label = String(n);
+  ctx.fillText(label, x - ctx.measureText(label).width / 2, y + 1);
+  ctx.textBaseline = "top";
+}
+
+function drawVisual(ctx, scene, local, motion) {
+  const items = scene.items?.length ? scene.items : [scene.headline];
+  const appear = (i) => (motion ? ease((local - 0.5 - i * 0.45) / 0.45) : 1);
+  const top = 400, bottom = 980;
+  if (scene.visual === "term") {
+    const k = appear(0);
+    ctx.save();
+    ctx.globalAlpha = k;
+    const term = fittedText(ctx, items[0], { width: 600, height: 120, size: 88, minSize: 48, weight: 800 });
+    term.lines.forEach((line, i) => {
+      ctx.font = `800 ${term.size}px ${FONT}`;
+      inkText(ctx, line, 360 - ctx.measureText(line).width / 2, 470 + i * term.lineHeight + 20 * (1 - k), term.size, GOLD, 800);
+    });
+    ctx.restore();
+    ctx.fillStyle = TEAL;
+    const lineW = 280 * appear(1);
+    ctx.fillRect(360 - lineW / 2, 640, lineW, 6);
+    ctx.save();
+    ctx.globalAlpha = appear(1.4);
+    const def = fittedText(ctx, items[1] || "", { width: 560, height: 220, size: 44, minSize: 30, weight: 700, leading: 1.4 });
+    def.lines.forEach((line, i) => {
+      ctx.font = `700 ${def.size}px ${FONT}`;
+      inkText(ctx, line, 360 - ctx.measureText(line).width / 2, 690 + i * def.lineHeight, def.size, SNOW, 700);
+    });
+    ctx.restore();
+    return;
+  }
+  if (scene.visual === "compare" && items.length === 2) {
+    items.forEach((item, i) => {
+      const [name, ...rest] = item.split(/[:：]/);
+      const k = appear(i);
+      const x = 48 + i * 324;
+      ctx.save();
+      ctx.globalAlpha = k;
+      ctx.translate(0, 30 * (1 - k));
+      roundedRect(ctx, x, top + 20, 300, 520, 24);
+      ctx.fillStyle = i ? "rgba(60,154,149,0.22)" : "rgba(242,189,75,0.16)";
+      ctx.fill();
+      const head = fittedText(ctx, rest.length ? name : `${i ? "B" : "A"}`, { width: 252, height: 120, size: 44, minSize: 28, weight: 800 });
+      head.lines.forEach((line, j) => inkText(ctx, line, x + 24, top + 56 + j * head.lineHeight, head.size, i ? SNOW : GOLD, 800));
+      const body = fittedText(ctx, rest.length ? rest.join("：") : item, { width: 252, height: 300, size: 34, minSize: 24, weight: 600, leading: 1.4 });
+      body.lines.forEach((line, j) => inkText(ctx, line, x + 24, top + 200 + j * body.lineHeight, body.size, SNOW, 600));
+      ctx.restore();
+    });
+    numberDot(ctx, "VS", 360, top + 280, 34, SNOW, NIGHT);
+    return;
+  }
+  const flow = scene.visual === "flow";
+  const gap = flow ? 46 : 22;
+  const boxH = Math.min(118, (bottom - top - gap * (items.length - 1)) / items.length);
+  items.forEach((item, i) => {
+    const k = appear(i);
+    const y = top + i * (boxH + gap);
+    ctx.save();
+    ctx.globalAlpha = k;
+    ctx.translate(motion ? -40 * (1 - k) : 0, 0);
+    roundedRect(ctx, 48, y, 624, boxH, 22);
+    ctx.fillStyle = "rgba(244,247,246,0.09)";
+    ctx.fill();
+    ctx.strokeStyle = flow ? "rgba(60,154,149,0.7)" : "rgba(244,247,246,0.16)";
+    ctx.lineWidth = 2;
+    ctx.stroke();
+    numberDot(ctx, i + 1, 104, y + boxH / 2, 28, flow ? TEAL : GOLD, flow ? SNOW : NIGHT);
+    const text = fittedText(ctx, item, { width: 500, height: boxH - 20, size: 38, minSize: 26, weight: 700, leading: 1.25 });
+    const ty = y + (boxH - text.lines.length * text.lineHeight) / 2 + 4;
+    text.lines.forEach((line, j) => inkText(ctx, line, 154, ty + j * text.lineHeight, text.size, SNOW, 700));
+    ctx.restore();
+    if (flow && i < items.length - 1) {
+      ctx.save();
+      ctx.globalAlpha = appear(i + 0.6);
+      ctx.strokeStyle = TEAL;
+      ctx.fillStyle = TEAL;
+      ctx.lineWidth = 5;
+      const ax = 104, ay = y + boxH + 6;
+      ctx.beginPath(); ctx.moveTo(ax, ay); ctx.lineTo(ax, ay + gap - 16); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(ax - 11, ay + gap - 20); ctx.lineTo(ax + 11, ay + gap - 20); ctx.lineTo(ax, ay + gap - 6); ctx.closePath(); ctx.fill();
+      ctx.restore();
+    }
+  });
+}
+
+function drawLessonFrame(ctx, board, elapsed) {
+  const scene = board.scenes.find((item) => elapsed >= item.start && elapsed < item.end) || board.scenes.at(-1);
+  const local = elapsed - scene.start;
+  const motion = !board.reducedMotion;
+  const enter = motion ? ease(local / 0.5) : 1;
+  lectureBackground(ctx);
+  ctx.textBaseline = "top";
+  brandMark(ctx, 48, 52, 40);
+  inkText(ctx, "FocusFlow AI", 102, 58, 26, SNOW, 700);
+  ctx.font = `600 22px ${FONT}`;
+  const tag = `AI 迷你課　${scene.chapter} / ${scene.chapters}`;
+  inkText(ctx, tag, 672 - ctx.measureText(tag).width, 62, 22, MIST, 600);
+
+  const headlineBlock = (eyebrow, text, size = 54) => {
+    if (eyebrow) inkText(ctx, eyebrow, 48, 132, 26, GOLD, 700);
+    ctx.save();
+    ctx.globalAlpha = enter;
+    ctx.translate(motion ? -28 * (1 - enter) : 0, 0);
+    const h = fittedText(ctx, text, { width: 624, height: 180, size, minSize: 34, weight: 800, leading: 1.25 });
+    h.lines.forEach((line, i) => inkText(ctx, line, 48, 174 + i * h.lineHeight, h.size, SNOW, 800));
+    ctx.restore();
+    ctx.fillStyle = GOLD;
+    ctx.fillRect(48, 364, 120 * enter, 6);
+  };
+
+  if (scene.kind === "intro") {
+    inkText(ctx, scene.eyebrow, 48, 300, 28, GOLD, 700);
+    ctx.save();
+    ctx.globalAlpha = enter;
+    ctx.font = `800 220px ${FONT}`;
+    ctx.fillStyle = "rgba(60,154,149,0.18)";
+    ctx.fillText("?", 520, 220);
+    const h = fittedText(ctx, scene.headline, { width: 624, height: 330, size: 66, minSize: 40, weight: 800, leading: 1.25 });
+    h.lines.forEach((line, i) => inkText(ctx, line, 48, 360 + i * h.lineHeight + 30 * (1 - enter), h.size, SNOW, 800));
+    ctx.restore();
+    ctx.fillStyle = GOLD;
+    ctx.fillRect(48, 730, 160 * enter, 8);
+    const lessonTitle = fittedText(ctx, `今天的迷你課：${board.lessonTitle}`, { width: 624, height: 50, size: 30, minSize: 22, weight: 600 });
+    inkText(ctx, lessonTitle.lines[0], 48, 770, lessonTitle.size, MIST, 600);
+    captionBox(ctx, scene, local, motion);
+    inkText(ctx, "AI 依老師講課內容製作・每一步都附出處", 48, 1196, 21, MIST, 500);
+  } else if (scene.kind === "step") {
+    headlineBlock(`第 ${scene.step} 步`, scene.headline);
+    drawVisual(ctx, scene, local, motion);
+    captionBox(ctx, scene, local, motion);
+    sourceChip(ctx, scene);
+  } else if (scene.kind === "example") {
+    headlineBlock("生活中的例子", scene.headline);
+    ctx.save();
+    ctx.globalAlpha = enter;
+    roundedRect(ctx, 48, 420, 624, 520, 28);
+    ctx.fillStyle = "rgba(242,189,75,0.12)";
+    ctx.fill();
+    ctx.font = `800 160px ${FONT}`;
+    ctx.fillStyle = "rgba(242,189,75,0.5)";
+    ctx.fillText("“", 70, 400);
+    const body = fittedText(ctx, scene.say, { width: 540, height: 340, size: 46, minSize: 30, weight: 700, leading: 1.45 });
+    body.lines.forEach((line, i) => inkText(ctx, line, 90, 560 + i * body.lineHeight, body.size, SNOW, 700));
+    ctx.restore();
+    sourceChip(ctx, scene);
+  } else if (scene.kind === "summary") {
+    headlineBlock("最後整理", scene.headline);
+    scene.items.forEach((item, i) => {
+      const k = motion ? ease((local - 0.4 - i * 0.5) / 0.45) : 1;
+      const y = 440 + i * 170;
+      ctx.save();
+      ctx.globalAlpha = k;
+      ctx.translate(motion ? -40 * (1 - k) : 0, 0);
+      roundedRect(ctx, 48, y, 624, 140, 24);
+      ctx.fillStyle = "rgba(244,247,246,0.09)";
+      ctx.fill();
+      ctx.beginPath(); ctx.arc(112, y + 70, 30, 0, Math.PI * 2); ctx.fillStyle = TEAL; ctx.fill();
+      ctx.strokeStyle = SNOW; ctx.lineWidth = 6; ctx.lineCap = "round";
+      ctx.beginPath(); ctx.moveTo(98, y + 71); ctx.lineTo(108, y + 82); ctx.lineTo(127, y + 58); ctx.stroke();
+      const text = fittedText(ctx, item, { width: 480, height: 110, size: 42, minSize: 28, weight: 700 });
+      const ty = y + (140 - text.lines.length * text.lineHeight) / 2 + 4;
+      text.lines.forEach((line, j) => inkText(ctx, line, 168, ty + j * text.lineHeight, text.size, SNOW, 700));
+      ctx.restore();
+    });
+  } else if (scene.kind === "quiz") {
+    const wait = scene.revealAt ?? 4.5;
+    const reveal = local >= wait;
+    const quiz = scene.quiz;
+    headlineBlock("想一想，再看答案", quiz.question, 48);
+    quiz.options.forEach((option, i) => {
+      const y = 420 + i * 150;
+      const correct = i === quiz.answer;
+      ctx.save();
+      ctx.globalAlpha = reveal && !correct ? 0.35 : motion ? ease((local - 0.3 - i * 0.25) / 0.4) : 1;
+      roundedRect(ctx, 48, y, 624, 124, 24);
+      ctx.fillStyle = reveal && correct ? "rgba(60,154,149,0.55)" : "rgba(244,247,246,0.09)";
+      ctx.fill();
+      ctx.strokeStyle = reveal && correct ? SNOW : "rgba(244,247,246,0.16)";
+      ctx.lineWidth = 2;
+      ctx.stroke();
+      numberDot(ctx, "ABC"[i], 108, y + 62, 30, reveal && correct ? SNOW : GOLD, NIGHT);
+      const text = fittedText(ctx, option, { width: 480, height: 100, size: 40, minSize: 26, weight: 700 });
+      const ty = y + (124 - text.lines.length * text.lineHeight) / 2 + 4;
+      text.lines.forEach((line, j) => inkText(ctx, line, 162, ty + j * text.lineHeight, text.size, SNOW, 700));
+      ctx.restore();
+    });
+    if (!reveal) {
+      const left = Math.max(1, Math.ceil(wait - local));
+      ctx.beginPath();
+      ctx.arc(360, 940, 52, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * ((wait - local) / wait));
+      ctx.strokeStyle = GOLD;
+      ctx.lineWidth = 8;
+      ctx.stroke();
+      ctx.font = `800 54px ${FONT}`;
+      inkText(ctx, String(left), 360 - ctx.measureText(String(left)).width / 2, 908, 54, GOLD, 800);
+    } else {
+      const sub = { ...scene, start: scene.start + wait };
+      captionBox(ctx, sub, local - wait, motion, 900, 220);
+    }
+  } else {
+    ctx.save();
+    ctx.globalAlpha = enter;
+    brandMark(ctx, 48, 230, 84);
+    inkText(ctx, "FocusFlow", 154, 242, 56, SNOW, 800);
+    ctx.font = `800 56px ${FONT}`;
+    inkText(ctx, "AI", 154 + ctx.measureText("FocusFlow ").width, 242, 56, GOLD, 800);
+    const h = fittedText(ctx, scene.headline, { width: 624, height: 140, size: 50, minSize: 34, weight: 800 });
+    h.lines.forEach((line, i) => inkText(ctx, line, 48, 390 + i * h.lineHeight, h.size, SNOW, 800));
+    ctx.fillStyle = GOLD;
+    ctx.fillRect(48, 400 + h.lines.length * h.lineHeight, 160 * enter, 6);
+    scene.stops.forEach((stop, i) => {
+      const y = 560 + i * 110;
+      roundedRect(ctx, 48, y, 624, 88, 18);
+      ctx.fillStyle = "rgba(244,247,246,0.08)";
+      ctx.fill();
+      inkText(ctx, stop.time, 76, y + 26, 32, GOLD, 700);
+      const label = fittedText(ctx, stop.label, { width: 440, height: 42, size: 30, minSize: 22, weight: 600 });
+      inkText(ctx, label.lines[0], 190, y + 27, label.size, SNOW, 600);
+    });
+    wrappedText(ctx, scene.courseTitle || "", { x: 48, y: 940, width: 624, size: 26, lineHeight: 36, maxLines: 2, color: MIST, weight: 500 });
+    inkText(ctx, "AI 依老師講課內容製作・老師審核後發布", 48, 1196, 21, MIST, 500);
+    ctx.restore();
+  }
+  const gap = 8, count = scene.chapters, segW = (624 - gap * (count - 1)) / count;
+  for (let i = 0; i < count; i++) {
+    const x = 48 + i * (segW + gap);
+    ctx.fillStyle = "rgba(244,247,246,0.16)";
+    ctx.fillRect(x, 1244, segW, 6);
+    const chapter = board.scenes[i];
+    const done = elapsed >= chapter.end ? 1 : elapsed < chapter.start ? 0 : (elapsed - chapter.start) / (chapter.end - chapter.start);
+    ctx.fillStyle = i + 1 === scene.chapter ? GOLD : TEAL;
+    ctx.fillRect(x, 1244, segW * done, 6);
+  }
+}
+
 /** Deterministic canvas frame for previews and recording; elapsed seconds clamp to 0..30.
  * `footage(scene, secondsIntoScene)` may return `{ image, width, height }` for the lecture template. */
 export function drawReviewFrame(ctx, board, elapsed = 0, footage = null) {
@@ -558,7 +963,8 @@ export function drawReviewFrame(ctx, board, elapsed = 0, footage = null) {
   try {
     ctx.globalAlpha = 1;
     ctx.globalCompositeOperation = "source-over";
-    if (template === "lecture") drawLectureFrame(ctx, board, time, footage);
+    if (template === "lesson") drawLessonFrame(ctx, board, time);
+    else if (template === "lecture") drawLectureFrame(ctx, board, time, footage);
     else if (template === "kinetic") drawKineticFrame(ctx, board, time);
     else drawClassicFrame(ctx, board, time);
   } finally { ctx.restore(); }
@@ -568,9 +974,37 @@ export function drawReviewFrame(ctx, board, elapsed = 0, footage = null) {
  * For the lecture template, `openFootage(board, signal)` is called before any
  * await (so a screen-share prompt keeps the click's user activation) and must
  * resolve to `{ frame(scene, local), enter(scene) => Promise, dispose() }`. */
-export async function renderReviewVideo({ topic, evidence, courseTitle, template = "lecture", reducedMotion = false, onProgress, signal, openFootage = null } = {}) {
+/** Decodes the narration WAV and splits it into per-scene parts for `lesson`. */
+export async function prepareNarration(wav, topic, lesson) {
+  const Context = globalThis.AudioContext || globalThis.webkitAudioContext;
+  if (!Context) throw new Error("此瀏覽器不支援播放 AI 旁白");
+  const context = new Context();
+  try {
+    const audio = await context.decodeAudioData(wav.slice(0));
+    const lines = lessonNarration(topic, lesson);
+    return { audio, parts: splitNarration(audio.getChannelData(0), audio.sampleRate, lines) };
+  } finally { context.close?.(); }
+}
+
+/** Plays each scene's narration part at its scene start; returns a stop function. */
+export function scheduleNarration(context, destination, board, audio, at = 0) {
+  const t0 = context.currentTime + 0.05;
+  const sources = [];
+  for (const scene of board.scenes) {
+    if (!scene.voice || scene.start + scene.voice.duration <= at) continue;
+    const skip = Math.max(0, at - scene.start);
+    const source = context.createBufferSource();
+    source.buffer = audio;
+    source.connect(destination);
+    source.start(t0 + Math.max(0, scene.start - at), scene.voice.offset + skip, scene.voice.duration - skip);
+    sources.push(source);
+  }
+  return () => sources.forEach((source) => { try { source.stop(); } catch { /* already ended */ } });
+}
+
+export async function renderReviewVideo({ topic, evidence, courseTitle, template = "lecture", lesson = null, narration = null, reducedMotion = false, onProgress, signal, openFootage = null } = {}) {
   if (signal?.aborted) throw aborted();
-  const board = createReviewStoryboard({ topic, evidence, courseTitle, template, reducedMotion });
+  const board = createReviewStoryboard({ topic, evidence, courseTitle, template, lesson, voice: narration?.parts || null, reducedMotion });
   if (typeof document === "undefined" || typeof MediaRecorder === "undefined") {
     throw new Error("此瀏覽器不支援短片錄影，請使用新版 Chrome、Edge 或 Safari");
   }
@@ -579,7 +1013,10 @@ export async function renderReviewVideo({ topic, evidence, courseTitle, template
   canvas.height = HEIGHT;
   const ctx = canvas.getContext("2d");
   if (!ctx || typeof canvas.captureStream !== "function") throw new Error("此瀏覽器不支援 Canvas 短片錄影");
-  const mimeType = ["video/webm;codecs=vp9", "video/webm;codecs=vp8", "video/webm", "video/mp4;codecs=avc1.42E01E", "video/mp4"]
+  const voiced = Boolean(board.narrated && narration?.audio);
+  const mimeType = (voiced
+    ? ["video/webm;codecs=vp9,opus", "video/webm;codecs=vp8,opus", "video/webm", "video/mp4;codecs=avc1.42E01E,mp4a.40.2", "video/mp4"]
+    : ["video/webm;codecs=vp9", "video/webm;codecs=vp8", "video/webm", "video/mp4;codecs=avc1.42E01E", "video/mp4"])
     .find((type) => MediaRecorder.isTypeSupported(type));
   if (!mimeType) throw new Error("此瀏覽器沒有支援的 WebM 或 MP4 錄影格式");
   const footagePromise = template === "lecture" && openFootage ? Promise.resolve(openFootage(board, signal)) : null;
@@ -596,6 +1033,17 @@ export async function renderReviewVideo({ topic, evidence, courseTitle, template
   const frameOf = footage ? (scene, local) => footage.frame(scene, local) : null;
   drawReviewFrame(ctx, board, 0, frameOf);
   const stream = canvas.captureStream(FPS);
+  let audioContext = null;
+  let voiceOut = null;
+  let stopVoice = null;
+  if (voiced) {
+    const Context = globalThis.AudioContext || globalThis.webkitAudioContext;
+    audioContext = new Context();
+    voiceOut = audioContext.createMediaStreamDestination();
+    voiceOut.stream.getAudioTracks().forEach((track) => stream.addTrack(track));
+  }
+  // Keep longer narrated lessons under the upload cap.
+  const videoBits = Math.max(500_000, Math.min(1_200_000, Math.floor((MAX_BYTES * 8 * 0.85) / board.duration) - (voiced ? 96_000 : 0)));
   let recorder;
   let animation;
   let stopTimer;
@@ -603,7 +1051,8 @@ export async function renderReviewVideo({ topic, evidence, courseTitle, template
   let visibilityListener;
   try {
     if (signal?.aborted) throw aborted();
-    recorder = new MediaRecorder(stream, { mimeType, videoBitsPerSecond: 1_200_000 });
+    recorder = new MediaRecorder(stream, { mimeType, videoBitsPerSecond: videoBits, ...(voiced ? { audioBitsPerSecond: 96_000 } : {}) });
+    if (audioContext?.state === "suspended") await audioContext.resume();
     return await new Promise((resolve, reject) => {
       const chunks = [];
       let bytes = 0;
@@ -649,12 +1098,14 @@ export async function renderReviewVideo({ topic, evidence, courseTitle, template
       try {
         report(0);
         recorder.start(1000);
-        const start = performance.now();
+        // Narration starts 50 ms ahead in audio time; the video clock matches it.
+        if (voiced) stopVoice = scheduleNarration(audioContext, voiceOut, board, narration.audio);
+        const start = performance.now() + (voiced ? 50 : 0);
         let current = board.scenes[0];
         const frame = () => {
           if (finished || completed) return;
           try {
-            const elapsed = Math.min(board.duration, (performance.now() - start) / 1000);
+            const elapsed = Math.max(0, Math.min(board.duration, (performance.now() - start) / 1000));
             const scene = board.scenes.find((item) => elapsed >= item.start && elapsed < item.end) || board.scenes.at(-1);
             if (footage && scene !== current) {
               current = scene;
@@ -672,7 +1123,7 @@ export async function renderReviewVideo({ topic, evidence, courseTitle, template
           cancelAnimationFrame(animation);
           drawReviewFrame(ctx, board, board.duration, frameOf);
           recorder.stop();
-        }, board.duration * 1000);
+        }, board.duration * 1000 + (voiced ? 50 : 0));
       } catch (error) { fail(error); }
     });
   } finally {
@@ -684,7 +1135,9 @@ export async function renderReviewVideo({ topic, evidence, courseTitle, template
       recorder.ondataavailable = recorder.onerror = recorder.onstop = null;
       if (recorder.state !== "inactive") recorder.stop();
     }
+    stopVoice?.();
     stream.getTracks().forEach((track) => track.stop());
+    audioContext?.close?.().catch?.(() => {});
     footage?.dispose?.();
     canvas.width = canvas.height = 0;
   }

@@ -117,6 +117,7 @@ try {
   await heat.getByText("次提問").first().waitFor();
   await shot("t1-hotspots", heat, { candidate: heat.getByRole("button", { name: "使用此問題" }).first() });
   await heat.getByRole("button", { name: "使用此問題" }).first().click();
+  await t.getByLabel("腳本方式").selectOption("extractive"); // the promo shows the lecture-clip short
   await t.getByRole("button", { name: "建立腳本", exact: true }).click();
   const script = t.getByRole("article", { name: "腳本：什麼是資料庫管理系統？" });
   await script.waitFor();

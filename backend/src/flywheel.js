@@ -13,6 +13,8 @@ import {
 import { Script, Short, ShortMedia } from "./extension-models.js";
 import { wrap, fail, staff } from "./auth.js";
 import { courseAccess } from "./courses.js";
+import { generateLesson } from "./lesson.js";
+import { generateNarration, narrationLines } from "./narration.js";
 import {
   generateScript,
   parseYouTube,
@@ -124,6 +126,7 @@ const snapshot = (s, at = new Date()) => ({
   topic: s.topic,
   evidence: s.evidence,
   text: s.text,
+  ...(s.lesson ? { lesson: s.lesson } : {}),
   status: s.status,
   note: s.note || "",
   mode: s.mode || "gemini",
@@ -250,6 +253,15 @@ async function scriptText(topic, evidence, mode) {
     "腳本",
     20000,
   );
+}
+// Text for review plus, in "lesson" mode, the structured AI mini-lesson.
+async function scriptContent(topic, evidence, mode) {
+  if (mode === "lesson") {
+    evidenceBudget(evidence);
+    const { lesson, text } = await generateLesson({ topic, evidence });
+    return { text: bounded(text, "腳本", 20000), lesson };
+  }
+  return { text: await scriptText(topic, evidence, mode), lesson: null };
 }
 async function mutateScript(script, expected, changes) {
   version(expected);
@@ -488,13 +500,14 @@ export function flywheelRoutes(r) {
       if (!segments.length) fail(422, "課程尚無可引用逐字稿或問題來源已失效");
       const evidence = evidenceOf(segments, scope.videos, points),
         mode = req.body.mode || "gemini",
-        text = await scriptText(topic, evidence, mode);
+        { text, lesson } = await scriptContent(topic, evidence, mode);
       const initial = {
         course,
         author: String(req.user._id),
         topic,
         evidence,
         text,
+        ...(lesson ? { lesson } : {}),
         mode,
         status: "draft",
         version: 1,
@@ -536,7 +549,7 @@ export function flywheelRoutes(r) {
         fail(409, "腳本狀態或版本不符");
       scriptBudget(s.toObject());
       const mode = req.body.mode || s.mode || "gemini";
-      const text = await scriptText(
+      const { text, lesson } = await scriptContent(
         s.topic + "；審核修訂要求：" + (s.note || ""),
         s.evidence,
         mode,
@@ -545,6 +558,7 @@ export function flywheelRoutes(r) {
         script: await mutateScript(s, req.body.version, {
           status: "draft",
           text,
+          lesson,
           mode,
         }),
       });
@@ -566,6 +580,7 @@ export function flywheelRoutes(r) {
           topic: saved.topic || s.topic,
           evidence: saved.evidence || s.evidence,
           text,
+          lesson: saved.lesson || null,
           mode: saved.mode || "gemini",
           status: "draft",
           note: saved.note || "",
@@ -584,6 +599,22 @@ export function flywheelRoutes(r) {
           status: "discarded",
         }),
       });
+    }),
+  );
+  r.post(
+    "/scripts/:id/narration",
+    staff,
+    wrap(async (req, res) => {
+      const s = await scriptAccess(req.user, req.params.id);
+      if (Number(req.body.version) !== s.version || s.status !== "approved")
+        fail(409, "須使用目前核准的腳本版本");
+      if (s.mode !== "lesson" || !s.lesson) fail(400, "只有 AI 教學影片腳本可以加 AI 旁白");
+      const lines = narrationLines(s.topic, s.lesson);
+      const audio = await generateNarration({ key: `${s._id}:${s.version}`, lines });
+      res.set("Content-Type", "audio/wav");
+      res.set("Cache-Control", "private, no-store");
+      res.set("X-Narration-Lines", String(lines.length));
+      res.send(audio);
     }),
   );
   r.post(

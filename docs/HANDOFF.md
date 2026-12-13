@@ -1,3 +1,16 @@
+# 最新更新：2026-12-13 夜 AI 教學影片（針對學生問的那一題）＋ AI 旁白
+
+使用者要求「針對學生問的那一題，利用生成式 AI 製作一部教學影片」，並在選項中選了「迷你課＋動畫＋字幕，再加 AI 旁白」。
+
+- 腳本方式新增 `lesson`（教師端「使用此問題」後預設選它）：`backend/src/lesson.js` 讓 Gemini 依凍結的老師原文寫結構化迷你課（開場、3–4 步驟含圖解類型 term／flow／compare／bullets、例子、重點整理、三選一小測驗），`sanitizeLesson` 刪掉沒有出處的步驟、修正壞掉的圖解、丟掉答案不合法的測驗；Script 多存 `lesson` 欄位（含版本紀錄）。
+- 動畫：`review-video.js` 的 `lessonStoryboard`／`drawLessonFrame`（深色老師風格，每步標出處時間）。長度不再固定 30 秒，預覽時間軸用 `board.duration`。
+- AI 旁白：`POST /api/v1/scripts/:id/narration`（只限已核准的 lesson 腳本目前版本）由 `backend/src/narration.js` 呼叫 Gemini TTS（預設 `gemini-3.8-flash-tts`、聲音 `Kore`，可用 `GEMINI_TTS_MODEL`／`GEMINI_TTS_VOICE` 覆寫），**整支影片只呼叫一次**，回傳 WAV，同一版本在記憶體快取。瀏覽器 `splitNarration` 依文字長度推估再對齊最長停頓，把語音切到每一幕；每幕長度依語音拉長，字幕依字數同步，小測驗在念到「答案是」時揭曉。旁白以 WebAudio 混入 MediaRecorder（VP9＋Opus）。旁白台詞前後端各有一份（`narrationLines`／`lessonNarration`），測試確認兩者一致。
+- 費用：Google 官方價目表（aistudio.google.com/docs/pricing，2026-12-13 查）列 `gemini-3.8-flash-tts` 有 Free Tier；免費層每日次數上限官方頁沒寫數字，要在 AI Studio 的 rate-limit 頁看。額度用完回 429，畫面提示可先不加旁白。
+- 樣片：`scripts/lesson-video/run.sh` 在本機示範環境錄一支（mock Gemini；語音是 espeak-ng 替身，只用來檢查同步，**音質不代表 Gemini**）。成片在專案共用檔案 `teacher-style/AI教學影片-樣片.mp4`。真正 Gemini 語音要部署後在正式站按「加入 AI 旁白」才聽得到。
+- `scripts/promo-vertical/capture.mjs` 改為明確選「原文編排」，維持宣傳片原本的講課片段畫面。
+
+---
+
 # 最新更新：2026-12-13 晚 仿老師示範的「講課片段」短片
 
 使用者提供老師的示範影片（<https://kennethwylee.github.io/#focusflow>，28 秒直式 1080×1920，MP4 在 `assets/media/focusflow-promo-vertical.mp4`），說上一輪「做不出想要的效果」。逐格比對後最大差異：老師的一鍵短片有**講課畫面**＋「1/4」分段＋片段名稱與時間＋字幕框，上一輪是白底文字卡且明寫「沒有講課影片畫面剪輯」。使用者選擇「兩個都做」：先改 App 內短片，再錄一支仿老師節奏的 28 秒直式宣傳片。
