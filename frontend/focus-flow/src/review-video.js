@@ -1,6 +1,6 @@
 // Source-backed review shorts. Text templates draw cards only; the "lecture"
 // template also shows the cited lecture footage (see lecture-footage.js).
-// No AI, TTS or paid services.
+// The "lesson" template animates a Gemini mini-lesson, optionally with Gemini TTS narration.
 const WIDTH = 720;
 const HEIGHT = 1280;
 const DURATION = 30;
@@ -499,14 +499,48 @@ function roundedRect(ctx, x, y, w, h, r) {
   ctx.closePath();
 }
 
+// The site's brand mark: lucide "Sparkles" in white on a near-black rounded square.
+const SPARKLES = [
+  "M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z",
+  "M20 3v4", "M22 5h-4", "M4 17v2", "M5 18H3",
+];
+let sparklePaths = null;
 function brandMark(ctx, x, y, size) {
-  roundedRect(ctx, x, y, size, size, size * 0.22);
-  ctx.fillStyle = TEAL;
+  ctx.save();
+  roundedRect(ctx, x, y, size, size, size * 0.3);
+  ctx.fillStyle = "#18181b";
   ctx.fill();
-  ctx.fillStyle = SNOW;
-  [[0.28, 0.42], [0.45, 0.26], [0.62, 0.36]].forEach(([left, top]) => {
-    ctx.fillRect(x + size * left, y + size * top, size * 0.09, size * (0.74 - top));
-  });
+  ctx.strokeStyle = "rgba(244,247,246,0.22)";
+  ctx.lineWidth = Math.max(1, size / 40);
+  ctx.stroke();
+  if (typeof Path2D !== "undefined") {
+    sparklePaths ||= SPARKLES.map((d) => new Path2D(d));
+    const icon = size * 0.56, scale = icon / 24;
+    ctx.translate(x + (size - icon) / 2, y + (size - icon) / 2);
+    ctx.scale(scale, scale);
+    ctx.strokeStyle = "#fafafa";
+    ctx.lineWidth = 2;
+    ctx.lineCap = "round";
+    ctx.lineJoin = "round";
+    sparklePaths.forEach((path) => ctx.stroke(path));
+  }
+  ctx.restore();
+}
+
+/** Mark + "focusflow" + grey "AI" chip, as in the site header. */
+function wordmark(ctx, x, y, size, text = size * 0.64) {
+  brandMark(ctx, x, y, size);
+  const tx = x + size + size * 0.26, ty = y + (size - text * 1.2) / 2;
+  ctx.font = `800 ${text}px ${FONT}`;
+  inkText(ctx, "focusflow", tx, ty, text, SNOW, 800);
+  const chip = Math.max(14, text * 0.5), pad = chip * 0.4;
+  const chipX = tx + ctx.measureText("focusflow").width + text * 0.22, chipH = chip * 1.45, chipY = y + (size - chipH) / 2;
+  ctx.font = `700 ${chip}px ${FONT}`;
+  const chipW = ctx.measureText("AI").width + pad * 2;
+  roundedRect(ctx, chipX, chipY, chipW, chipH, chip * 0.35);
+  ctx.fillStyle = "#e4e4e7";
+  ctx.fill();
+  inkText(ctx, "AI", chipX + pad, chipY + (chipH - chip * 1.2) / 2, chip, "#3f3f46", 700);
 }
 
 function lectureBackground(ctx) {
@@ -565,8 +599,7 @@ function drawLectureFrame(ctx, board, elapsed, footage) {
   ctx.textBaseline = "top";
 
   // Header: brand + chapter counter, like the teacher's demo.
-  brandMark(ctx, 48, 52, 40);
-  inkText(ctx, "FocusFlow AI", 102, 58, 26, SNOW, 700);
+  wordmark(ctx, 48, 52, 40, 26);
   inkText(ctx, `${scene.chapter} / ${scene.chapters}`, 600, 60, 24, MIST, 600);
 
   if (scene.kind === "source") {
@@ -636,10 +669,7 @@ function drawLectureFrame(ctx, board, elapsed, footage) {
     ctx.save();
     ctx.globalAlpha = enter;
     ctx.translate(0, motion ? 24 * (1 - enter) : 0);
-    brandMark(ctx, 48, 250, 84);
-    inkText(ctx, "FocusFlow", 154, 262, 56, SNOW, 800);
-    ctx.font = `800 56px ${FONT}`;
-    inkText(ctx, "AI", 154 + ctx.measureText("FocusFlow ").width, 262, 56, GOLD, 800);
+    wordmark(ctx, 48, 250, 84, 54);
     inkText(ctx, scene.text, 48, 400, 46, SNOW, 800);
     ctx.fillStyle = GOLD;
     ctx.fillRect(48, 470, 180 * enter, 6);
@@ -810,8 +840,7 @@ function drawLessonFrame(ctx, board, elapsed) {
   const enter = motion ? ease(local / 0.5) : 1;
   lectureBackground(ctx);
   ctx.textBaseline = "top";
-  brandMark(ctx, 48, 52, 40);
-  inkText(ctx, "FocusFlow AI", 102, 58, 26, SNOW, 700);
+  wordmark(ctx, 48, 52, 40, 26);
   ctx.font = `600 22px ${FONT}`;
   const tag = `AI 迷你課　${scene.chapter} / ${scene.chapters}`;
   inkText(ctx, tag, 672 - ctx.measureText(tag).width, 62, 22, MIST, 600);
@@ -920,10 +949,7 @@ function drawLessonFrame(ctx, board, elapsed) {
   } else {
     ctx.save();
     ctx.globalAlpha = enter;
-    brandMark(ctx, 48, 230, 84);
-    inkText(ctx, "FocusFlow", 154, 242, 56, SNOW, 800);
-    ctx.font = `800 56px ${FONT}`;
-    inkText(ctx, "AI", 154 + ctx.measureText("FocusFlow ").width, 242, 56, GOLD, 800);
+    wordmark(ctx, 48, 230, 84, 54);
     const h = fittedText(ctx, scene.headline, { width: 624, height: 140, size: 50, minSize: 34, weight: 800 });
     h.lines.forEach((line, i) => inkText(ctx, line, 48, 390 + i * h.lineHeight, h.size, SNOW, 800));
     ctx.fillStyle = GOLD;
