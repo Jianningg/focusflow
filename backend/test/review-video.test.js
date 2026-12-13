@@ -5,9 +5,10 @@ const { createReviewStoryboard, renderReviewVideo } = reviewVideo;
 
 const source = (extra = {}) => ({ segment: "seg-1", video: "video-1", start: 12, end: 18.5, text: "先觀察問題，再驗證假設。", ...extra });
 
-test("new storyboards select kinetic while classic remains an explicit source-backed fallback", () => {
+test("new storyboards select the lecture template; kinetic and classic stay explicit source-backed options", () => {
   const options = { topic: "驗證假設", evidence: [source()] };
-  const kinetic = createReviewStoryboard(options);
+  assert.equal(createReviewStoryboard(options).template, "lecture");
+  const kinetic = createReviewStoryboard({ ...options, template: "kinetic" });
   const classic = createReviewStoryboard({ ...options, template: "classic" });
   assert.equal(kinetic.template, "kinetic");
   assert.equal(classic.template, "classic");
@@ -22,7 +23,7 @@ test("unknown templates fail explicitly before recording or accepting source con
 
 test("storyboard keeps exact original source and its real time range", () => {
   const evidence = [source({ text: "  原文\n保留空白與標點。  " })];
-  const board = createReviewStoryboard({ topic: "驗證假設", evidence, courseTitle: "研究入門" });
+  const board = createReviewStoryboard({ topic: "驗證假設", evidence, courseTitle: "研究入門", template: "kinetic" });
   assert.equal(board.duration, 30);
   assert.deepEqual([board.width, board.height], [720, 1280]);
   assert.equal(board.scenes[0].kind, "intro");
@@ -39,7 +40,7 @@ test("storyboard keeps exact original source and its real time range", () => {
 });
 
 test("at most three quotes fill a continuous 30 second timeline", () => {
-  const board = createReviewStoryboard({ topic: "重點", evidence: Array.from({ length: 8 }, (_, i) => source({ segment: `seg-${i}`, start: i, end: i + 1 })) });
+  const board = createReviewStoryboard({ template: "kinetic", topic: "重點", evidence: Array.from({ length: 8 }, (_, i) => source({ segment: `seg-${i}`, start: i, end: i + 1 })) });
   const quotes = board.scenes.filter((scene) => scene.kind === "source");
   assert.equal(quotes.length, 3);
   assert.deepEqual(quotes.map(({ start, end }) => [start, end]), [[3, 11], [11, 19], [19, 27]]);
@@ -47,14 +48,14 @@ test("at most three quotes fill a continuous 30 second timeline", () => {
 });
 
 test("time captions carry rounded milliseconds into the correct minute", () => {
-  const quote = createReviewStoryboard({ topic: "時間", evidence: [source({ start: 59.9999, end: 3600.125 })] }).scenes[1];
+  const quote = createReviewStoryboard({ template: "kinetic", topic: "時間", evidence: [source({ start: 59.9999, end: 3600.125 })] }).scenes[1];
   assert.match(quote.caption, /^01:00–60:00\.125/);
 });
 
 test("bounded excerpts preserve complete CJK, emoji and combining glyphs with an explicit ellipsis", () => {
   const glyph = "👩🏽‍🔬é漢";
   const original = glyph.repeat(100);
-  const quote = createReviewStoryboard({ topic: "原文", evidence: [source({ text: original })] }).scenes[1];
+  const quote = createReviewStoryboard({ template: "kinetic", topic: "原文", evidence: [source({ text: original })] }).scenes[1];
   assert.equal(quote.source.text, original);
   assert.equal(quote.truncated, true);
   assert.ok(quote.text.endsWith("…"));
@@ -90,7 +91,7 @@ test("older browsers without Intl.Segmenter do not split a flag glyph at the exc
   const originalSegmenter = Intl.Segmenter;
   try {
     Intl.Segmenter = undefined;
-    const quote = createReviewStoryboard({ topic: "原文", evidence: [source({ text: "a".repeat(149) + "🇹🇼b" })] }).scenes[1];
+    const quote = createReviewStoryboard({ template: "kinetic", topic: "原文", evidence: [source({ text: "a".repeat(149) + "🇹🇼b" })] }).scenes[1];
     assert.equal(quote.text, "a".repeat(149) + "🇹🇼…");
   } finally { Intl.Segmenter = originalSegmenter; }
 });
@@ -120,4 +121,67 @@ test('accepted 300-character topics produce an upload title within the API limit
   const emoji = reviewVideoTitle('甲'.repeat(199) + '😀補充');
   assert.ok(emoji.length <= 200);
   assert.ok(!/[\uD800-\uDBFF]$/.test(emoji));
+});
+
+test("lecture template: chapters show the question, then each source's own first sentence, with subtitles from the exact excerpt", async () => {
+  const { subtitleChunks } = reviewVideo;
+  const evidence = [
+    source({ title: "外鍵與參照完整性", start: 12, end: 24, text: "參照完整性要求外鍵的值一定要在被參照的資料表中存在，所以修課表不能記錄一門課程表裡沒有的課。" }),
+    source({ segment: "seg-2", title: "外鍵", start: 36, end: 48, text: "外鍵是一個欄位，它的值必須對應到另一張資料表的主鍵。例如修課表的學號參照學生表的學號。" }),
+  ];
+  const board = createReviewStoryboard({ topic: "外鍵和參照完整性有什麼關係？", evidence, courseTitle: "資料庫系統" });
+  assert.equal(board.template, "lecture");
+  const chapters = board.scenes;
+  assert.deepEqual(chapters.map((s) => [s.kind, s.chapter, s.chapters]), [["source", 1, 3], ["source", 2, 3], ["outro", 3, 3]]);
+  assert.equal(chapters[0].start, 0);
+  assert.equal(chapters.at(-1).end, 30);
+  for (let i = 1; i < chapters.length; i++) assert.equal(chapters[i].start, chapters[i - 1].end);
+  assert.equal(chapters[0].headline, "外鍵和參照完整性有什麼關係？");
+  assert.equal(chapters[1].headline, "外鍵是一個欄位，它的值必須對應到另一張資料表的主鍵");
+  assert.ok(evidence[1].text.startsWith(chapters[1].headline));
+  assert.deepEqual([chapters[0].label, chapters[0].time, chapters[1].time], ["外鍵與參照完整性", "0:12", "0:36"]);
+  for (const chapter of chapters.slice(0, 2)) {
+    assert.equal(chapter.subtitles.join(""), chapter.text.replace(/\s+/g, " ").trim());
+    assert.ok(chapter.subtitles.every((card) => Array.from(card).length <= 30));
+    assert.deepEqual(chapter.source, evidence[chapter.index - 1]);
+  }
+  assert.deepEqual(chapters[2].stops, [{ time: "0:12", label: "參照完整性要求外鍵的值一定要…" }, { time: "0:36", label: "外鍵是一個欄位" }]);
+  const long = createReviewStoryboard({ topic: "長句", evidence: [source(), source({ segment: "s2", text: "資料庫管理系統提供新增、查詢、修改、刪除四種基本操作，讓使用者不用自己處理檔案。" })] });
+  assert.equal(long.scenes[1].headline, "資料庫管理系統提供新增、查詢、修改、刪除四種基本操作");
+  assert.deepEqual(subtitleChunks("一二三，四五六。七八九", 5), ["一二三，", "四五六。", "七八九"]);
+});
+
+test("lecture frames draw with or without footage and footage is cover-fitted inside its card", () => {
+  const calls = [];
+  const ctx = new Proxy({}, {
+    get(target, key) {
+      if (key in target) return target[key];
+      if (key === "measureText") return (text) => ({ width: Array.from(String(text)).length * 20 });
+      if (key === "createLinearGradient") return () => ({ addColorStop() {} });
+      return (...args) => calls.push([key, args]);
+    },
+    set(target, key, value) { target[key] = value; return true; },
+  });
+  const board = createReviewStoryboard({ topic: "主題", evidence: [source()] });
+  reviewVideo.drawReviewFrame(ctx, board, 2);
+  assert.equal(calls.filter(([key]) => key === "drawImage").length, 0);
+  const image = { tag: "frame" };
+  calls.length = 0;
+  reviewVideo.drawReviewFrame(ctx, board, 2, (scene, local) => {
+    assert.equal(scene.kind, "source");
+    assert.equal(local, 2);
+    return { image, width: 1920, height: 1080 };
+  });
+  const draws = calls.filter(([key]) => key === "drawImage");
+  assert.equal(draws.length, 1);
+  assert.equal(draws[0][1][0], image);
+  assert.deepEqual(draws[0][1].slice(5), [48, 376, 624, 351]);
+  reviewVideo.drawReviewFrame(ctx, board, 29);
+});
+
+test("footage plan picks YouTube capture, local media or a placeholder per cited video", async () => {
+  const { footagePlan } = await import("../../frontend/focus-flow/src/lecture-footage.js");
+  const board = createReviewStoryboard({ topic: "主題", evidence: [source(), source({ segment: "s2", video: "video-2" }), source({ segment: "s3", video: "video-3" })] });
+  const plan = footagePlan(board, [{ id: "video-1", youtubeId: "abc" }, { id: "video-2", hasMedia: true }]);
+  assert.deepEqual([...plan], [["video-1", { kind: "youtube", youtubeId: "abc" }], ["video-2", { kind: "file" }], ["video-3", { kind: "none" }]]);
 });

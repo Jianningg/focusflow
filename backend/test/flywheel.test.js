@@ -139,6 +139,14 @@ test("hotspots count each student source once, correct stale timestamps, and sco
   assert.equal(r.videos[0].questionCount, 1);
   assert.equal(r.videos[0].segments[0].count, 1);
   assert.equal(r.videos[0].segments[0].start, 10);
+  assert.equal(r.videos[0].hasMedia, false);
+  assert.equal("youtubeId" in r.videos[0], false);
+  await Video.updateOne({ _id: video._id }, { path: "/srv/uploads/secret-name.mp4", youtubeId: "abcdefghijk" });
+  const withMedia = await api("/courses/" + course._id + "/hotspots");
+  await Video.updateOne({ _id: video._id }, { $unset: { path: 1, youtubeId: 1 } });
+  assert.equal(withMedia.videos[0].hasMedia, true);
+  assert.equal(withMedia.videos[0].youtubeId, "abcdefghijk");
+  assert.equal(JSON.stringify(withMedia).includes("secret-name"), false, "server file paths stay private");
   assert.equal(r.candidates[0].questionId, String(question._id));
   assert.deepEqual(r.candidates[0].segmentIds, [String(segment._id)]);
   assert.equal(JSON.stringify(r).includes("student@"), false);
