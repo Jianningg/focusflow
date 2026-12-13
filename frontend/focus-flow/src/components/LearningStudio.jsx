@@ -9,7 +9,7 @@ import ReviewPreview from './ReviewPreview';
 const statuses={draft:'草稿',approved:'已核准',revision_requested:'要求修改',discarded:'已放棄',submitted:'待審核',published:'已發布',rejected:'已退回'};
 
 export default function LearningStudio({courseId,courseTitle='',onSeek}){
- const [hotspots,setHotspots]=useState(null),[scripts,setScripts]=useState([]),[shorts,setShorts]=useState([]),[topic,setTopic]=useState(''),[questionId,setQuestionId]=useState(''),[mode,setMode]=useState('extractive'),[working,setWorking]=useState(''),[error,setError]=useState(''),[notice,setNotice]=useState(''),[progress,setProgress]=useState(0),[loadFailed,setLoadFailed]=useState(false),[showHidden,setShowHidden]=useState(false),[showRejected,setShowRejected]=useState(false),[showHiddenShorts,setShowHiddenShorts]=useState(false);
+ const [hotspots,setHotspots]=useState(null),[scripts,setScripts]=useState([]),[shorts,setShorts]=useState([]),[topic,setTopic]=useState(''),[questionId,setQuestionId]=useState(''),[mode,setMode]=useState('extractive'),[working,setWorking]=useState(''),[error,setError]=useState(''),[notice,setNotice]=useState(''),[progress,setProgress]=useState(0),[loadFailed,setLoadFailed]=useState(false),[showHidden,setShowHidden]=useState(false),[place,setPlace]=useState(''),[showRejected,setShowRejected]=useState(false),[showHiddenShorts,setShowHiddenShorts]=useState(false);
  const request=useRef(0),controller=useRef(null);
  async function load(){
   setLoadFailed(false);
@@ -20,8 +20,8 @@ export default function LearningStudio({courseId,courseTitle='',onSeek}){
   } catch(e) { if(turn===request.current)setLoadFailed(true);throw e; }
  }
  useEffect(()=>{setHotspots(null);setScripts([]);setShorts([]);setTopic('');setQuestionId('');setError('');setNotice('');load().catch(e=>setError(e.message));return()=>{request.current++;controller.current?.abort();};},[courseId]);
- async function run(fn,message){setError('');setNotice('');setWorking('saving');try{await fn();await load();setNotice(message||'已更新');}catch(e){setError(e.message);}finally{setWorking('');}}
- async function render(script,template,narration=null){
+ async function run(fn,message,where=''){setPlace(where);setError('');setNotice('');setWorking('saving');try{await fn();await load();setNotice(message||'已更新');}catch(e){setError(e.message);}finally{setWorking('');}}
+ async function render(script,template,narration=null){setPlace('');
   setError('');setNotice('');setWorking('rendering');setProgress(0);controller.current=new AbortController();
   try{
    const openFootage=template==='lecture'?lectureFootageOpener({videos:hotspots?.videos||[],token:sessionStorage.getItem('focusflow.token')}):null;
@@ -40,7 +40,7 @@ export default function LearningStudio({courseId,courseTitle='',onSeek}){
   else{const url=new URL(location.href);url.search='';url.searchParams.set('video',video.id);url.searchParams.set('t',String(segment.start));url.hash=`course/${courseId}`;location.assign(url);}
  }
  return <section className="learning-studio" aria-label="學習熱點工作台">
-  <Alert error={error} success={notice}/>
+  {place!=='create'&&<Alert error={error} success={notice}/>}
   <section className="card app-panel">
    <h2>學生提問熱點</h2>
    <p className="muted">依學生實際引用的教材片段統計；同一題重複引用同一片段只計一次。選擇色塊可回到教材。</p>
@@ -59,10 +59,12 @@ export default function LearningStudio({courseId,courseTitle='',onSeek}){
   <section className="card app-panel" aria-label="腳本工作區">
    <h2>常見問題變成複習短片</h2>
    <p>選取學生問題或輸入主題，核對凍結原文，再核准腳本及產生短片。</p>
-   <form onSubmit={event=>{event.preventDefault();run(async()=>{await api(`/courses/${courseId}/scripts`,{topic,mode,...(questionId?{questionId}:{})});setTopic('');setQuestionId('');},'腳本已建立，請先核對來源。');}}>
+   <form onSubmit={event=>{event.preventDefault();run(async()=>{await api(`/courses/${courseId}/scripts`,{topic,mode,...(questionId?{questionId}:{})});setTopic('');setQuestionId('');},'腳本已建立，請在下方核對來源。','create');}}>
     <label className="field">腳本主題<input className="input" value={topic} required maxLength={300} onChange={event=>{setTopic(event.target.value);setQuestionId('');}}/></label>
     <label className="field">腳本方式<select className="select" value={mode} onChange={event=>setMode(event.target.value)}><option value="lesson">AI 教學影片（Gemini 依老師原文寫迷你課）</option><option value="extractive">原文編排（不呼叫生成模型）</option><option value="gemini">Gemini 腳本（需已設定服務）</option></select></label>
-    <button className="btn btn-primary" disabled={!!working}>建立腳本</button>
+    <button className="btn btn-primary" disabled={!!working}>{working&&place==='create'?'建立中…':'建立腳本'}</button>
+    {working&&place==='create'&&<p className="microcopy" role="status">{mode==='extractive'?'正在整理原文…':'Gemini 正在依老師原文撰寫，通常需要 10～60 秒，請不要關閉頁面。'}</p>}
+    {place==='create'&&<Alert error={error} success={notice}/>}
    </form>
    {scripts.filter(script=>!script.hidden).map(script=><ScriptPanel key={script._id} script={script} busy={!!working} run={run} onRender={render} courseTitle={courseTitle}/>)}
    {scripts.some(script=>script.hidden)&&<div className="hidden-scripts">
