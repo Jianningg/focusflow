@@ -1,0 +1,13 @@
+{
+  "verifiedAt": "2026-12-13T09:51:29.360Z",
+  "scope": "local real MongoDB/API/browser; original text, real browser media rendering; not production LINE/YouTube verification",
+  "checks": [
+    "student questions become heatmap and candidate",
+    "teacher source-only script, approval, 30-second real recording and private upload",
+    "teacher approval/publication and student media playback",
+    "mobile studio without document overflow",
+    "rejection removes student access immediately"
+  ],
+  "pageErrors": [],
+  "checkpoint": "Full GREEN before final concurrency fixes and wall lazy loading; final restarted-server rerun pending at user handoff. Screenshots illustrate the later UI; do not claim final revision fully verified."
+}

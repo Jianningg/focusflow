@@ -24,8 +24,8 @@ import {
   Profile,
   Notifications,
   Feedback,
-  Shorts,
 } from "./components/AccountPanels";
+import Shorts from "./components/Shorts";
 import Admin from "./components/Admin";
 import "./ui.css";
 const names = {

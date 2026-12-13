@@ -13,6 +13,7 @@ GitHub Pages 只提供靜態檔案，不能執行 Express、登入驗證或 Mong
 ## 免費版的範圍
 
 - 免費設定支援的產品流程：三角色登入、課程及修課名單、人工逐字稿、YouTube 課程影片、原文檢索與時間引用、問答歷史、公告、個人資料、回報。此清單描述實作範圍，完整線上學習流程仍需逐項驗收。
+- 2026-12-13 新增站內原文複習短片：由教師瀏覽器錄製後存入 Atlas，單支最多 12 MiB；不需要 Whisper 或付費磁碟。仍需本次新版部署後驗收，見 [操作與容量限制](teaching-flywheel.md)。
 - 帳號、課程、逐字稿、問答、頭像與回報截圖存於 Atlas，不依賴 Render 本機磁碟。
 - Render 免費主機會休眠，首次開啟可能需要等待喚醒；資源及每月額度有限。演示前先開網站，確認登入與課程頁可操作。不以定時 ping 規避免費限制。
 - **不開啟本機影片上傳與 Whisper**：免費主機沒有持久磁碟，`WHISPER_ENABLED=0`。`DEPLOYMENT_PROFILE=free` 會拒絕啟用此功能；如需影片檔案持久保存，應另接物件儲存並驗收。
@@ -124,3 +125,9 @@ node scripts/deployment-smoke.mjs
 ```
 
 需 Linux Docker，腳本使用受管理的 `/var/run/docker.sock`，只建立及清理由本次執行命名的隔離資源。測試隨機產生帳號密碼，使用全新 MongoDB、512 MiB 應用記憶體限制，驗證正式登入與課程權限、停用影片上傳，以及丟棄應用容器後保留資料庫資料；不使用正式 Atlas 憑證。輸出 `artifacts/deployment-evidence.json`，這只能證明本機映像，不代表 Render／Atlas 或公開 HTTPS 已驗收。
+
+## LINE 官方帳號與 QR（新版）
+
+在 Render 私密環境設定 `LINE_CHANNEL_SECRET`、`LINE_CHANNEL_ACCESS_TOKEN` 與 `LINE_BOT_ID`（包含 `@` 的官方帳號基本 ID）。Webhook 設為 `https://你的網站/api/v1/line/webhook` 並啟用。`LINE_ADD_FRIEND_URL` 可選填官方 `line.me`／`lin.ee` 加好友連結；只有連結而沒有基本 ID 時，需手動傳送綁定訊息。
+
+`PUBLIC_BASE_URL` 可指定正式 HTTPS 網址；Render 未填時使用其自動提供的 `RENDER_EXTERNAL_URL`，用於 LINE 回答中的課程與影片時間跳轉。QR 不包含登入 Token，綁定碼有時效，掃描後仍須在 LINE 傳送訊息。請依 [短片與 LINE 指南](teaching-flywheel.md) 驗收；目前僅本機簽章、URL、QR SVG 與 Webhook transport 測試通過，不代表官方服務已驗收。

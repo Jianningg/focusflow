@@ -1,7 +1,10 @@
+import { flywheelRoutes } from "./flywheel.js";
 import mongoose from "mongoose";
 import bcrypt from "bcryptjs";
 import crypto from "node:crypto";
 import multer from "multer";
+import QRCode from "qrcode";
+import { makeLineBindingLink, makeCourseCitationLink } from "./line-links.js";
 import {
   User,
   Course,
@@ -13,23 +16,10 @@ import {
   Feedback,
   Segment,
 } from "./models.js";
-import {
-  Avatar,
-  FeedbackAttachment,
-  Script,
-  Short,
-  LineBinding,
-} from "./extension-models.js";
+import { Avatar, FeedbackAttachment, LineBinding } from "./extension-models.js";
 import { wrap, fail, staff, publicUser } from "./auth.js";
 import { courseAccess } from "./courses.js";
-import {
-  generateScript,
-  parseYouTube,
-  verifyYouTubePlayable,
-  serviceStatus,
-  verifyLineSignature,
-  replyLine,
-} from "./providers.js";
+import { serviceStatus, verifyLineSignature, replyLine } from "./providers.js";
 export { serviceStatus } from "./providers.js";
 const admin = (req, res, next) =>
   req.user.role === "admin"
@@ -73,18 +63,6 @@ const mediaType = (file) => {
     return "image/webp";
   fail(400, "僅支援有效 PNG、JPEG 或 WebP 圖片");
 };
-async function scriptAccess(user, id) {
-  const script = await Script.findById(jsonId(id));
-  if (!script) fail(404, "找不到腳本");
-  await courseAccess(user, script.course);
-  return script;
-}
-async function shortAccess(user, id) {
-  const short = await Short.findById(jsonId(id));
-  if (!short) fail(404, "找不到短片");
-  await courseAccess(user, short.course);
-  return short;
-}
 const hashCode = (value) =>
   crypto.createHash("sha256").update(value).digest("hex");
 function lineAvailable() {
@@ -105,6 +83,7 @@ async function notificationScope(user) {
   };
 }
 export function extensionRoutes(r) {
+  flywheelRoutes(r);
   r.get(
     "/integrations/line",
     wrap(async (req, res) => {
@@ -140,10 +119,15 @@ export function extensionRoutes(r) {
         { $set: { codeHash: hashCode(code), codeExpires: expiresAt } },
         { upsert: true },
       );
+      const link = makeLineBindingLink({code, botId:process.env.LINE_BOT_ID,friendUrl:process.env.LINE_ADD_FRIEND_URL});
+      const qrSvg = link.url ? await QRCode.toString(link.url,{type:'svg',errorCorrectionLevel:'M',margin:2}) : null;
       res.status(201).json({
         code,
         expiresAt,
-        instructions: "請在官方帳號輸入：綁定 " + code,
+        bindingUrl:link.url,
+        automatic:link.automatic,
+        qrSvg,
+        instructions:link.instructions,
       });
     }),
   );
@@ -152,199 +136,6 @@ export function extensionRoutes(r) {
     wrap(async (req, res) => {
       await LineBinding.deleteOne({ user: String(req.user._id) });
       res.json({ success: true });
-    }),
-  );
-
-  r.get(
-    "/courses/:id/scripts",
-    staff,
-    wrap(async (req, res) => {
-      await courseAccess(req.user, jsonId(req.params.id));
-      res.json({
-        scripts: await Script.find({ course: req.params.id }).sort({
-          createdAt: -1,
-        }),
-        shorts: await Short.find({ course: req.params.id }).sort({
-          createdAt: -1,
-        }),
-      });
-    }),
-  );
-  r.post(
-    "/courses/:id/scripts",
-    staff,
-    wrap(async (req, res) => {
-      await courseAccess(req.user, jsonId(req.params.id));
-      const topic = bounded(req.body.topic, "腳本主題", 300);
-      const segments = await Segment.find({ course: req.params.id })
-        .sort({ video: 1, start: 1 })
-        .limit(100);
-      if (!segments.length) fail(422, "課程尚無可引用逐字稿");
-      const evidence = segments.map((s) => ({
-        segment: String(s._id),
-        video: s.video,
-        start: s.start,
-        end: s.end,
-        text: s.text,
-      }));
-      const generated = await generateScript({ topic, evidence });
-      const script = await Script.create({
-        course: req.params.id,
-        author: String(req.user._id),
-        topic,
-        evidence,
-        text: generated.script,
-      });
-      res.status(201).json({ script });
-    }),
-  );
-  r.patch(
-    "/scripts/:id",
-    staff,
-    wrap(async (req, res) => {
-      const script = await scriptAccess(req.user, req.params.id);
-      if (
-        !["approved", "revision_requested"].includes(req.body.status) ||
-        !Number.isInteger(req.body.version)
-      )
-        fail(400, "審核狀態或版本無效");
-      if (script.status !== "draft" || script.version !== req.body.version)
-        fail(409, "腳本已異動，請重新載入");
-      const note = req.body.note
-        ? bounded(req.body.note, "審核備註", 3000)
-        : "";
-      const updated = await Script.findOneAndUpdate(
-        { _id: script._id, version: req.body.version, status: "draft" },
-        { $set: { status: req.body.status, note }, $inc: { version: 1 } },
-        { returnDocument: "after" },
-      );
-      if (!updated) fail(409, "腳本已異動");
-      res.json({ script: updated });
-    }),
-  );
-  r.post(
-    "/scripts/:id/revise",
-    staff,
-    wrap(async (req, res) => {
-      const script = await scriptAccess(req.user, req.params.id);
-      if (
-        script.status !== "revision_requested" ||
-        script.version !== req.body.version
-      )
-        fail(409, "腳本狀態或版本不符");
-      const generated = await generateScript({
-        topic: script.topic + "；審核修訂要求：" + script.note,
-        evidence: script.evidence,
-      });
-      const updated = await Script.findOneAndUpdate(
-        {
-          _id: script._id,
-          version: script.version,
-          status: "revision_requested",
-        },
-        {
-          $set: { status: "draft", text: generated.script },
-          $inc: { version: 1 },
-        },
-        { returnDocument: "after" },
-      );
-      if (!updated) fail(409, "腳本已異動");
-      res.json({ script: updated });
-    }),
-  );
-  r.post(
-    "/scripts/:id/shorts",
-    staff,
-    wrap(async (req, res) => {
-      const script = await scriptAccess(req.user, req.params.id);
-      const youtubeId = parseYouTube(req.body.youtubeUrl);
-      if (script.status !== "approved") fail(409, "須先核准腳本");
-      if (
-        req.body.externalProductionConfirmed !== true ||
-        req.body.rightsConfirmed !== true ||
-        req.body.disclosureConfirmed !== true
-      )
-        fail(400, "請確認外部製作、素材權利與 AI 內容揭露");
-      await verifyYouTubePlayable(youtubeId);
-      const short = await Short.create({
-        course: script.course,
-        script: String(script._id),
-        scriptVersion: script.version,
-        title: bounded(req.body.title, "短片標題", 200),
-        youtubeId,
-        externalProductionConfirmed: true,
-        rightsConfirmed: true,
-        disclosureConfirmed: true,
-      });
-      res.status(201).json({ short });
-    }),
-  );
-  r.patch(
-    "/shorts/:id",
-    staff,
-    wrap(async (req, res) => {
-      const short = await shortAccess(req.user, req.params.id);
-      const status = req.body.status;
-      const permitted = {
-        submitted: ["approved", "rejected"],
-        approved: ["published", "rejected"],
-      };
-      if (
-        !Number.isInteger(req.body.version) ||
-        short.version !== req.body.version ||
-        !permitted[short.status]?.includes(status)
-      )
-        fail(409, "短片狀態或版本不符，請重新載入");
-      if (status === "published") {
-        const script = await Script.findById(short.script);
-        if (
-          !script ||
-          script.status !== "approved" ||
-          script.version !== short.scriptVersion
-        )
-          fail(409, "核准腳本已異動");
-        await verifyYouTubePlayable(short.youtubeId);
-      }
-      const update = {
-        status,
-        note: req.body.note ? bounded(req.body.note, "備註", 3000) : "",
-      };
-      if (status === "published") update.publishedAt = new Date();
-      const updated = await Short.findOneAndUpdate(
-        { _id: short._id, version: short.version, status: short.status },
-        { $set: update, $inc: { version: 1 } },
-        { returnDocument: "after" },
-      );
-      if (!updated) fail(409, "短片已異動");
-      res.json({ short: updated });
-    }),
-  );
-  r.get(
-    "/shorts",
-    wrap(async (req, res) => {
-      const courses = await accessibleCourses(req.user);
-      const limit = Math.min(
-        30,
-        Math.max(1, Number.parseInt(req.query.limit, 10) || 12),
-      );
-      const query = {
-        course: {
-          $in: courses
-            .filter((c) => c.status === "published")
-            .map((c) => String(c._id)),
-        },
-        status: "published",
-      };
-      if (req.query.cursor) query._id = { $lt: jsonId(req.query.cursor) };
-      const shorts = await Short.find(query)
-        .sort({ _id: -1 })
-        .limit(limit + 1)
-        .select(
-          "-note -externalProductionConfirmed -rightsConfirmed -disclosureConfirmed",
-        );
-      const more = shorts.length > limit;
-      shorts.splice(limit);
-      res.json({ shorts, nextCursor: more ? String(shorts.at(-1)._id) : null });
     }),
   );
 
@@ -749,8 +540,10 @@ export const lineWebhook = wrap(async (req, res) => {
               "\n來源：" +
               message.citations
                 .map(
-                  (c, i) =>
-                    `[${i + 1}] ${c.title || "課程影片"} ${c.start}–${c.end} 秒`,
+                  (c, i) => {
+                    const link=makeCourseCitationLink({baseUrl:process.env.PUBLIC_BASE_URL||process.env.RENDER_EXTERNAL_URL,courseId:binding.course,videoId:String(c.video?._id||c.video),start:c.start});
+                    return `[${i + 1}] ${c.title || "課程影片"} ${c.start}–${c.end} 秒${link?'\n'+link:''}`;
+                  },
                 )
                 .join("；");
         }

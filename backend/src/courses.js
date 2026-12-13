@@ -1,4 +1,4 @@
-import { LineBinding, Script, Short } from "./extension-models.js";
+import { LineBinding, Script, Short, ShortMedia } from "./extension-models.js";
 import { Conversation, Faq, Batch } from "./learning-models.js";
 import { VideoReference, claimVideo } from "./video-references.js";
 import { parse } from "csv-parse/sync";
@@ -257,6 +257,7 @@ export function courseRoutes(r) {
       await Promise.all([
         Script.deleteMany({ course: req.params.id }),
         Short.deleteMany({ course: req.params.id }),
+        ShortMedia.deleteMany({ course: req.params.id }),
         Conversation.deleteMany({ course: req.params.id }),
         Faq.deleteMany({ course: req.params.id }),
         Batch.deleteMany({ course: req.params.id }),

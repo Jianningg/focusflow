@@ -1,0 +1,15 @@
+@layer components {
+  .citation-sources { margin-top: 16px; }
+  .answer-bubble .citation-summary { color: var(--color-text-muted); font-size: 12px; margin: 0 0 8px; }
+  .citation-card { margin: 10px 0; padding: 12px; border: 1px solid var(--color-line-divider, #e2e2e2); border-radius: 8px; background: var(--color-surface-base, #fff); }
+  .citation-card-heading { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 12px; }
+  .citation-source-order { color: var(--color-text-muted); font-size: 11px; }
+  .answer-bubble .citation-card .citation { padding: 8px 0; margin: 3px 0; border: 0; border-radius: 4px; background: transparent; white-space: normal; height: auto; }
+  .citation-card-title { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+  .citation-card blockquote { margin: 6px 0 0; padding-left: 10px; border-left: 2px solid var(--color-line-divider, #ddd); font-size: 12px; line-height: 1.8; white-space: pre-wrap; overflow-wrap: anywhere; color: var(--color-text-body, #333); }
+  .citation-card mark { background: #fef08a; color: #27272a; border-radius: 2px; padding: 0 1px; }
+  .line-binding-result { margin-top: 14px; }
+  .line-binding-result img { display: block; width: 192px; height: 192px; margin-bottom: 10px; background: white; }
+  .line-binding-code { font-size: 20px; letter-spacing: 2px; font-variant-numeric: tabular-nums; }
+  .line-binding-result p { white-space: pre-wrap; }
+}
