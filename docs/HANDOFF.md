@@ -1,13 +1,14 @@
 # 最新交接：2026-12-13 學習熱點與原文複習短片
 
-使用者於本輪要求 handoff，已停止後續合併／部署，保存於 `feat/teaching-flywheel`。本節優先於以下歷史交接。
+2026-12-13 使用者要求合併 PR #19。本節優先於以下歷史交接，較早的 handoff 暫停點已接續完成。
 
-## 接續時先做
+## 合併前最終驗證與後續部署
 
-1. 檢查工作樹及遠端分支；本輪程式應以交接提交保存。不要處理另一個既有 PR #18（展示剪輯腳本），它不屬於本次分支。
-2. 本機 dev 已正常停止。執行 `npm run dev`（資料已存在，不需 seed），再跑 `node scripts/flywheel-e2e.mjs`。最後一次完整 GREEN 發生在最終並行修正之前；最新 UI 檢查通過錄製／按需載入／播放，但測試在退回後過早讀取 API 而失敗。已補上等待成功提示，**修正後的完整瀏覽器流程尚待重跑**。
-3. `focusflow:flywheel-final` Docker 映像已建成（`77157da21011`），使用暫存 Dockerfile 掛入 session CA，未修改 repo Dockerfile；執行 `node scripts/deployment-smoke.mjs focusflow:flywheel-final`，驗證正式模式容器。此輪映像 smoke 尚未跑。
-4. 上述通過後更新證據、README／acceptance 的測試數與交接狀態，完成提交／推送／PR 合併；然後在 Render 手動部署。尚無 Render 操作憑證，勿宣稱已部署。
+- 在重啟後的伺服器上，完整 `scripts/flywheel-e2e.mjs` 已通過：實際錄製、按需載入、播放、讀取失敗重試、390px 與退回撤權。最新證據為 `artifacts/flywheel-evidence.json`。
+- 本輪再次執行 `npm test`：126/126 通過。正式模式容器的非 root、512 MiB、權限及應用重建後 MongoDB 持久性檢查通過，見 `artifacts/deployment-evidence.json`。
+- 完成合併後仍需在 Render → focusflow → Manual Deploy → Deploy latest commit，然後以教師／學生帳號驗收新版；本機證據不等於正式 Render／Atlas 驗收。現有資料不需 seed。
+- 不要處理另一個既有 PR #18（展示剪輯腳本），它不屬於本次分支。
+- Claude 不串接：使用者已取消並要求免費優先。短片預設原文編排，完全不呼叫 AI API；現有 Gemini 為選用，是否免費依 Google 帳號方案／額度，不宣稱永久免費，本次未新增付費服務或啟用付費呼叫。
 
 ## 已確認的結果
 

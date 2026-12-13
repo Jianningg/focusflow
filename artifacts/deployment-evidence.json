@@ -1,6 +1,6 @@
 {
-  "verifiedAt": "2026-12-11T06:40:56.045Z",
-  "imageId": "sha256:564f7b4e1f73b6b11668f95af15506d0323f77db650991abd5ad7e632f9eec1a",
+  "verifiedAt": "2026-12-13T13:59:59.536Z",
+  "imageId": "sha256:d906adb829ecdcc6fb7cf0d01eeb02bc21bb3563b93a3232d37549dca53b2c73",
   "scope": "local production image + isolated real MongoDB, not a live Render/Atlas deployment",
   "checks": [
     "production health, built frontend and admin entry; app runs as uid 1000 under 512 MiB limit",

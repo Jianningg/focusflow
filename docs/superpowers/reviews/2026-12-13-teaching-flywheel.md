@@ -25,3 +25,7 @@ Initial full suite: 119 passed; production build passed; actual local MongoDB/AP
 Backend Important findings 1–3 fixed: serialized per-script operations with persisted ownership/fencing; durable bytes before visible Short creation; 96 KiB BSON evidence / 192 KiB snapshots / 12 MiB reserved document budget before provider calls. Deterministic regressions include replacement-owner fencing and forty complete snapshots. Minor notification issue fixed with a stable-ID rejection outbox and idempotent retry. Backend focused15/15 and coordinator full126/126 passed. Long-title regression10/10 renderer tests passed.
 
 Production build and dependency audit (0 vulnerabilities) passed; Docker image `focusflow:flywheel-final` built successfully. User requested handoff before final restarted-server browser lifecycle and container smoke; these remain explicit next steps in HANDOFF.md. No merge or Render deploy performed. The earlier full-browser evidence remains a pre-final-fixes checkpoint.
+
+## Final integration verification
+
+2026-12-13: coordinator resumed on user merge instruction and independently reran full126/126 tests, final real Mongo/API/Chromium lifecycle (including explicit wall loading and synchronized rejection assertion), and production container smoke. All passed. Final evidence files supersede the pre-final-fixes checkpoint. Official LINE/YouTube validation and Render deployment remain outside this local evidence.
