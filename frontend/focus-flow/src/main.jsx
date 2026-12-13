@@ -1,3 +1,5 @@
+// Establish cascade layer order before importing components with their own styles.
+import "./ui.css";
 import React, { useState, useEffect, useRef } from "react";
 import { createRoot } from "react-dom/client";
 import {
@@ -27,7 +29,6 @@ import {
 } from "./components/AccountPanels";
 import Shorts from "./components/Shorts";
 import Admin from "./components/Admin";
-import "./ui.css";
 const names = {
   overview: "總覽",
   courses: "課程",
