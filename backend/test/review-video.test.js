@@ -1,8 +1,24 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { createReviewStoryboard, renderReviewVideo } from "../../frontend/focus-flow/src/review-video.js";
+import * as reviewVideo from "../../frontend/focus-flow/src/review-video.js";
+const { createReviewStoryboard, renderReviewVideo } = reviewVideo;
 
 const source = (extra = {}) => ({ segment: "seg-1", video: "video-1", start: 12, end: 18.5, text: "先觀察問題，再驗證假設。", ...extra });
+
+test("new storyboards select kinetic while classic remains an explicit source-backed fallback", () => {
+  const options = { topic: "驗證假設", evidence: [source()] };
+  const kinetic = createReviewStoryboard(options);
+  const classic = createReviewStoryboard({ ...options, template: "classic" });
+  assert.equal(kinetic.template, "kinetic");
+  assert.equal(classic.template, "classic");
+  assert.deepEqual(kinetic.scenes, classic.scenes);
+  assert.equal(typeof reviewVideo.drawReviewFrame, "function");
+});
+
+test("unknown templates fail explicitly before recording or accepting source content", async () => {
+  assert.throws(() => createReviewStoryboard({ topic: "主題", evidence: [source()], template: "invented" }), /模板/);
+  await assert.rejects(renderReviewVideo({ topic: "主題", evidence: [source()], template: "invented" }), /模板/);
+});
 
 test("storyboard keeps exact original source and its real time range", () => {
   const evidence = [source({ text: "  原文\n保留空白與標點。  " })];

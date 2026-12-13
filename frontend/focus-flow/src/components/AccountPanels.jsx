@@ -642,7 +642,7 @@ function ScriptItem({ script: s, run, reload }) {
           YouTube 成品連結
           <input name="youtubeUrl" type="url" required className="input" />
         </label>
-        <label className="field ff-checkbox-row">
+        <label className="check ff-checkbox-row">
           <input type="checkbox" required className="checkbox" />
           我確認此成品已另行製作，擁有使用權利並已完成必要揭露。
         </label>

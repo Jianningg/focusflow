@@ -3,6 +3,7 @@ import {api} from '../api';
 import {Alert,Empty,time} from './shared';
 import {renderReviewVideo,reviewVideoTitle} from '../review-video';
 import ShortMedia from './ShortMedia';
+import ReviewPreview from './ReviewPreview';
 
 const statuses={draft:'草稿',approved:'已核准',revision_requested:'要求修改',discarded:'已放棄',submitted:'待審核',published:'已發布',rejected:'已退回'};
 
@@ -19,10 +20,10 @@ export default function LearningStudio({courseId,courseTitle='',onSeek}){
  }
  useEffect(()=>{setHotspots(null);setScripts([]);setShorts([]);setTopic('');setQuestionId('');setError('');setNotice('');load().catch(e=>setError(e.message));return()=>{request.current++;controller.current?.abort();};},[courseId]);
  async function run(fn,message){setError('');setNotice('');setWorking('saving');try{await fn();await load();setNotice(message||'已更新');}catch(e){setError(e.message);}finally{setWorking('');}}
- async function render(script){
+ async function render(script,template){
   setError('');setNotice('');setWorking('rendering');setProgress(0);controller.current=new AbortController();
   try{
-   const blob=await renderReviewVideo({topic:script.topic,evidence:script.evidence,courseTitle,onProgress:p=>setProgress(Math.round(p*100)),signal:controller.current.signal});
+   const blob=await renderReviewVideo({topic:script.topic,evidence:script.evidence,courseTitle,template,onProgress:p=>setProgress(Math.round(p*100)),signal:controller.current.signal});
    if(controller.current.signal.aborted)throw new DOMException('已取消','AbortError');
    setWorking('uploading');
    const form=new FormData();form.append('video',blob,blob.type.startsWith('video/mp4')?'review.mp4':'review.webm');form.append('version',String(script.version));form.append('title',reviewVideoTitle(script.topic));form.append('rightsConfirmed','true');form.append('disclosureConfirmed','true');
@@ -61,7 +62,7 @@ export default function LearningStudio({courseId,courseTitle='',onSeek}){
     <label className="field">腳本方式<select className="select" value={mode} onChange={event=>setMode(event.target.value)}><option value="extractive">原文編排（不呼叫生成模型）</option><option value="gemini">Gemini 腳本（需已設定服務）</option></select></label>
     <button className="btn btn-primary" disabled={!!working}>建立腳本</button>
    </form>
-   {scripts.map(script=><ScriptPanel key={script._id} script={script} busy={!!working} run={run} onRender={render}/>)}
+   {scripts.map(script=><ScriptPanel key={script._id} script={script} busy={!!working} run={run} onRender={render} courseTitle={courseTitle}/>)}
   </section>
   {working==='rendering'&&<div className="card app-panel" role="status"><b>正在產生真實短片，請保留此分頁於前景…</b><progress aria-label="短片產生進度" value={progress} max={100}/><p>{progress}% · 原文字幕 · 直式 · 無旁白</p><button className="btn" onClick={()=>controller.current?.abort()}>取消產生</button></div>}
   {working==='uploading'&&<p role="status">短片已完成，正在保存並送審…</p>}
@@ -71,8 +72,8 @@ export default function LearningStudio({courseId,courseTitle='',onSeek}){
  </section>;
 }
 
-function ScriptPanel({script:s,busy,run,onRender}){
- const [version,setVersion]=useState(s.version),[note,setNote]=useState(''),[rights,setRights]=useState(false),[disclosure,setDisclosure]=useState(false);
+function ScriptPanel({script:s,busy,run,onRender,courseTitle}){
+ const [version,setVersion]=useState(s.version),[note,setNote]=useState(''),[rights,setRights]=useState(false),[disclosure,setDisclosure]=useState(false),[template,setTemplate]=useState('kinetic');
  useEffect(()=>{setVersion(s.version);setRights(false);setDisclosure(false);},[s.version]);
  const history=s.history?.length?s.history:[s];const selected=history.find(h=>h.version===Number(version))||s;
  return <article className="script-panel" aria-label={`腳本：${s.topic}`}>
@@ -94,13 +95,15 @@ function ScriptPanel({script:s,busy,run,onRender}){
    </div>
   </>}
   {s.status==='approved'&&<div className="render-controls">
-   <p>產生 30 秒原文字幕複習短片，保留教材與引用標示，沒有旁白；不會擷取 YouTube 影片畫面。</p>
-   <label className="field ff-checkbox-row"><input type="checkbox" className="checkbox" checked={rights} onChange={e=>setRights(e.target.checked)}/>我有權使用教材並製作站內複習短片</label>
-   <label className="field ff-checkbox-row"><input type="checkbox" className="checkbox" checked={disclosure} onChange={e=>setDisclosure(e.target.checked)}/>我已檢查原文引用與內容標示</label>
-   <button className="btn btn-primary" disabled={busy||!rights||!disclosure} onClick={()=>onRender(s)}>一鍵產生複習短片</button>
+   <p>產生 30 秒複習短片，保留教材原文與出處，沒有旁白；兩種樣式都不需 AI API 費。</p>
+   <label className="field">短片樣式<select className="select" value={template} disabled={busy} onChange={e=>setTemplate(e.target.value)}><option value="kinetic">動態重點字卡＋圖示</option><option value="classic">簡潔原文卡片</option></select></label>
+   <ReviewPreview topic={s.topic} evidence={s.evidence} courseTitle={courseTitle} template={template} busy={busy}/>
+   <label className="check ff-checkbox-row"><input type="checkbox" className="checkbox" checked={rights} onChange={e=>setRights(e.target.checked)}/>我有權使用教材並製作站內複習短片</label>
+   <label className="check ff-checkbox-row"><input type="checkbox" className="checkbox" checked={disclosure} onChange={e=>setDisclosure(e.target.checked)}/>我已檢查原文引用與內容標示</label>
+   <button className="btn btn-primary" disabled={busy||!rights||!disclosure} onClick={()=>onRender(s,template)}>一鍵產生複習短片</button>
    <details><summary>提交已在外部製作的 YouTube 成品</summary><form onSubmit={e=>{e.preventDefault();const f=Object.fromEntries(new FormData(e.currentTarget));run(()=>api(`/scripts/${s._id}/shorts`,{...f,externalProductionConfirmed:true,rightsConfirmed:true,disclosureConfirmed:true}),'外部成品已送審');}}>
     <label className="field">成品標題<input className="input" name="title" required maxLength={200}/></label><label className="field">YouTube 成品連結<input className="input" type="url" name="youtubeUrl" required/></label>
-    <label className="field ff-checkbox-row"><input className="checkbox" type="checkbox" required/>我確認外部製作、素材權利與 AI 內容揭露</label><button className="btn" disabled={busy}>提交外部成品審核</button>
+    <label className="check ff-checkbox-row"><input className="checkbox" type="checkbox" required/>我確認外部製作、素材權利與 AI 內容揭露</label><button className="btn" disabled={busy}>提交外部成品審核</button>
    </form></details>
   </div>}
  </article>;
@@ -114,7 +117,7 @@ function ShortReview({short:s,script,busy,run}){
   <ShortMedia short={s}/>
   <p className="microcopy">腳本版本 v{s.scriptVersion} · {s.mediaKind==='generated'?'站內原文複習短片':'外部 YouTube 成品'}</p>
   {!current&&s.status!=='rejected'&&<p className="alert alert-warning">腳本版本已變更，請重新核對並產生目前版本的成品。</p>}
-  {s.status==='submitted'&&<><label className="field ff-checkbox-row"><input className="checkbox" type="checkbox" checked={checked} onChange={e=>setChecked(e.target.checked)}/>我已預覽成品並確認引用與權利</label><button className="btn btn-primary" disabled={busy||!current||!checked} onClick={()=>run(()=>api(`/shorts/${s._id}`,{status:'approved',version:s.version},'PATCH'),'短片已核准，尚未公開')}>核准短片</button></>}
+  {s.status==='submitted'&&<><label className="check ff-checkbox-row"><input className="checkbox" type="checkbox" checked={checked} onChange={e=>setChecked(e.target.checked)}/>我已預覽成品並確認引用與權利</label><button className="btn btn-primary" disabled={busy||!current||!checked} onClick={()=>run(()=>api(`/shorts/${s._id}`,{status:'approved',version:s.version},'PATCH'),'短片已核准，尚未公開')}>核准短片</button></>}
   {s.status==='approved'&&<button className="btn btn-primary" disabled={busy||!current} onClick={()=>{if(confirm('確認將此成品公開給有效修課學生？'))run(()=>api(`/shorts/${s._id}`,{status:'published',version:s.version},'PATCH'),'短片已發布至學生短片牆');}}>發布到學生短片牆</button>}
   {['submitted','approved','published'].includes(s.status)&&<><label className="field">退回原因<input className="input" value={note} onChange={e=>setNote(e.target.value)} maxLength={3000}/></label><button className="btn btn-quiet" disabled={busy||!note.trim()} onClick={()=>run(()=>api(`/shorts/${s._id}`,{status:'rejected',note,version:s.version},'PATCH'),'短片已退回，學生無法再存取此成品')}>退回短片</button></>}
   {s.status==='rejected'&&<p>退回備註：{s.note||'未填寫'}</p>}
