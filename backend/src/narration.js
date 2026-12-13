@@ -2,6 +2,7 @@
 // reads every scene's line; the browser splits the audio at the pauses.
 import { fail } from "./auth.js";
 import { geminiTimeoutMs } from "./ai-provider.js";
+import { geminiFailure } from "./lesson.js";
 
 const clip = (value, max) => {
   const chars = Array.from(String(value || "").replace(/\s+/g, " ").trim());
@@ -63,8 +64,7 @@ export async function generateNarration({ key, lines }) {
   } catch (error) {
     fail(503, error?.name === "TimeoutError" ? "AI 旁白產生逾時，請稍後再試" : "Gemini 語音暫時無法連線");
   }
-  if (response.status === 429) fail(429, "今天的 Gemini 語音免費額度可能已用完，可先不加旁白產生短片，或明天再試");
-  if (!response.ok) fail(503, "Gemini 語音服務不可用，請稍後再試");
+  if (!response.ok) await geminiFailure(response, "AI 旁白", "可以先不加旁白，直接產生影片。");
   let audio;
   try {
     const payload = await response.json();
