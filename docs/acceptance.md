@@ -11,7 +11,7 @@
 | 正式站影片課與 Gemini（2026-12-12） | Render 切到 `EXTERNAL_PIPELINE=gemini`；3 支 YouTube 影片由 Gemini 線上轉錄（20／35／5 段）並發布；學生 Gemini 模式 3 題成功、語意檢索、引用跳轉播放器時間；廣泛問題曾回 503（PR #12 已部署，未重測）；`artifacts/live-video-courses-evidence.json` |
 | 正式站文字課程 | 教師建課／教材／名單／發布，學生讀取 3 門課、6 份教材、36 個原文段落；一次真實原文提問、來源與歷史通過；`artifacts/live-demo-courses-evidence.json` |
 | 灰白新版部署 | 正式站 JS／CSS 資源名稱與已驗證的 `58302ad` 建置相符；後續文件提交不需要重新部署應用 |
-| 新增學習熱點與短片（本機） | 真實 MongoDB／API／Chromium：學生問題統計、選題、腳本核准、真實 30 秒錄製、保存／成品審核／發布、學生播放、390px、退回取消存取；`artifacts/flywheel-evidence.json`，正式站待部署驗收 |
+| 新增學習熱點與短片（本機） | 真實 MongoDB／API／Chromium：學生問題統計、選題、腳本核准、真實 30 秒錄製、保存／成品審核／發布、學生播放、390px、退回取消存取；`artifacts/flywheel-evidence.json`，正式站待部署驗收（本輪最終瀏覽器與容器已重跑通過） |
 | Node 整合測試 | 126 項通過（含 2026-12-11 新增語意檢索／FAQ 相似快取／外部轉錄 16 項，Gemini 與 GitHub 以測試替身驗證）；使用真正隔離 MongoDB，含權限、配額、重啟恢復、管理員初始化及安全代建工具 |
 | Python 契約 | 7 項通過，檢查時間戳、空白轉錄拒絕與片段合併（220 字／6 句／45 秒） |
 | 本機真實 Whisper | faster-whisper small（CPU、int8、zh）對本機 30 秒影片轉錄成功，經 `scripts/remote-transcribe.mjs` claim → result 寫入片段並可提問引用時間點；辨識品質受合成語音影響偏差，非正式站驗收 |

@@ -41,9 +41,13 @@ Files: CitationCard.jsx, CourseLearning.jsx, AccountPanels.jsx (LINE only), line
 Files: LearningStudio.jsx, Shorts.jsx, main.jsx, ui.css, scripts/flywheel-e2e.mjs and user/deployment docs.
 - [x] RED real E2E teacher/student lifecycle using actual MongoDB and video recording.
 - [x] GREEN heatmap and candidates, script version actions, render/upload/review/publish/reject, authenticated student video playback.
-- [ ] Full suite/build/E2E, independent whole-branch review, fix findings with RED→GREEN.
+- [x] Full suite/build/E2E, independent whole-branch review, fix findings with RED→GREEN.
 - [ ] Update evidence/docs, commit/push/merge under existing authorization; live deploy/official integration only through available authorized channels.
 
 ## Handoff checkpoint
 
 User requested handoff before final restarted-server browser/container smoke and integration. Full126 tests, build and image build pass; independent review findings fixed. Resume from docs/HANDOFF.md; remaining unchecked integration gates are deliberate.
+
+## Resumed for authorized merge
+
+2026-12-13: final restarted-server real browser lifecycle passed, full126 tests passed, and production-container smoke passed. Evidence updated. User explicitly requested PR19 merge; production Render manual deploy and official external-service validation remain separate.
