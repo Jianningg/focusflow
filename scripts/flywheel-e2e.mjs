@@ -1,0 +1,77 @@
+import { chromium } from 'playwright';
+import assert from 'node:assert/strict';
+import { mkdir, writeFile } from 'node:fs/promises';
+
+const base='http://127.0.0.1:5173',apiBase='http://127.0.0.1:4000/api/v1';
+async function request(route,token,body,method){
+ const r=await fetch(apiBase+route,{method:method||(body?'POST':'GET'),headers:{'Content-Type':'application/json',...(token?{Authorization:'Bearer '+token}:{})},...(body?{body:JSON.stringify(body)}:{})});
+ assert.ok(r.ok,`${route} returned ${r.status}`);return r.json();
+}
+const stamp=Date.now(),password='IsolatedFlywheelPassword123!';
+const admin=await request('/auth/login',null,{email:'admin@focusflow.local',password:'Admin123!',role:'admin'});
+const teacherEmail=`studio-teacher-${stamp}@test.local`,studentEmail=`studio-student-${stamp}@test.local`;
+await request('/admin/users',admin.token,{name:'示範熱點教師',email:teacherEmail,password,role:'teacher'});
+await request('/auth/register',null,{name:'示範熱點學生',email:studentEmail,password});
+const teacher=await request('/auth/login',null,{email:teacherEmail,password,role:'teacher'});
+const student=await request('/auth/login',null,{email:studentEmail,password,role:'student'});
+const {course}=await request('/courses',teacher.token,{title:'學習飛輪驗收課程',description:'本機測試用自製原文',status:'published'});
+await request(`/courses/${course._id}/videos`,teacher.token,{title:'主鍵與外鍵原創教材',duration:30,segments:[{start:0,end:15,text:'主鍵用來唯一識別每一筆資料，必須唯一且不可為空。學生編號可以作為主鍵。'},{start:15,end:30,text:'外鍵用來參照其他資料表的識別值，將學生與修課資料連接起來。'}]});
+await request(`/courses/${course._id}/enrollments`,teacher.token,{email:studentEmail});
+for(let i=0;i<2;i++)await request(`/courses/${course._id}/questions`,student.token,{question:'主鍵是什麼？',requestId:`studio-${stamp}-${i}`,mode:'extractive'});
+const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||'/usr/bin/chromium',args:['--no-sandbox']});
+const errors=[];
+await mkdir('artifacts',{recursive:true});
+async function session(token){const context=await browser.newContext({viewport:{width:1440,height:1000}});await context.addInitScript(t=>sessionStorage.setItem('focusflow.token',t),token);const page=await context.newPage();page.on('pageerror',e=>errors.push(e.message));page.on('dialog',d=>d.accept());return {context,page};}
+try{
+ const {page,context}=await session(teacher.token);
+ let failHeat=true;
+ await page.route(`**/courses/${course._id}/hotspots`,route=>failHeat?route.fulfill({status:503,contentType:'application/json',body:JSON.stringify({error:'測試服務暫時無法讀取'})}):route.continue());
+ await page.goto(base+`/#course/${course._id}`);
+ await page.getByRole('button',{name:'教材與名單管理'}).click();
+ await page.getByRole('heading',{name:'學生提問熱點'}).waitFor({timeout:6000});
+ await page.getByText('無法讀取工作台，請重新讀取。',{exact:true}).waitFor({timeout:3000});
+ assert.equal(await page.getByText('正在讀取學生提問…',{exact:true}).count(),0);
+ failHeat=false;
+ await page.getByRole('button',{name:'重新讀取工作台'}).click();
+ await page.getByText('2 次提問',{exact:true}).first().waitFor();
+ assert.match(await page.getByLabel('學習熱點工作台').innerText(),/2 次提問/);
+ const heat=await page.locator('.heat-segment.has-questions').first().evaluate(el=>({bg:getComputedStyle(el).backgroundColor,color:getComputedStyle(el).color}));
+ assert.notEqual(heat.bg,'rgb(255, 255, 255)','heatmap must visibly differ from empty segments');
+ await page.getByRole('button',{name:'使用此問題'}).first().click();
+ await page.getByRole('button',{name:'建立腳本',exact:true}).click();
+ const script=page.getByRole('article',{name:'腳本：主鍵是什麼？'});
+ await script.waitFor();
+ await script.getByRole('button',{name:'核准腳本',exact:true}).click();
+ await script.getByLabel('我有權使用教材並製作站內複習短片').check();
+ await script.getByLabel('我已檢查原文引用與內容標示').check();
+ await script.getByRole('button',{name:'一鍵產生複習短片'}).click();
+ await page.getByLabel('短片預覽：主鍵是什麼？').waitFor({timeout:55000});
+ const shorts=(await request(`/courses/${course._id}/scripts`,teacher.token)).shorts;
+ assert.equal(shorts.length,1);const short=shorts[0];assert.equal(short.mediaKind,'generated');
+ const response=await fetch(apiBase+`/shorts/${short._id}/media`,{headers:{Authorization:'Bearer '+teacher.token}});assert.equal(response.status,200);
+ await writeFile('.local/flywheel-browser-output.webm',Buffer.from(await response.arrayBuffer()));
+ await page.getByLabel('我已預覽成品並確認引用與權利').check();
+ await page.getByRole('button',{name:'核准短片',exact:true}).click();
+ await page.getByRole('button',{name:'發布到學生短片牆'}).click();
+ await page.getByText('短片已發布至學生短片牆',{exact:true}).waitFor();
+ const {page:learner,context:studentContext}=await session(student.token);
+ await learner.goto(base+'/#shorts');
+ assert.equal(await learner.locator('video').count(),0,'wall must not preload every full media blob');
+ await learner.getByRole('button',{name:'載入複習短片：主鍵是什麼？',exact:true}).click();
+ const player=learner.getByLabel('複習短片：主鍵是什麼？');await player.waitFor();
+ await player.evaluate(async v=>{v.muted=true;await v.play();});
+ await learner.waitForFunction(()=>document.querySelector('video')?.currentTime>0.1);
+ await learner.screenshot({path:'artifacts/flywheel-student.png',fullPage:true});
+ await page.setViewportSize({width:390,height:844});
+ assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'mobile studio fits');
+ await page.screenshot({path:'artifacts/flywheel-teacher-mobile.png',fullPage:true});
+ await page.getByLabel('退回原因').fill('補充原文脈絡再發布');
+ await page.getByRole('button',{name:'退回短片',exact:true}).click();
+ await page.getByText('短片已退回，學生無法再存取此成品',{exact:true}).waitFor();
+ assert.equal((await request('/shorts',student.token)).shorts.length,0);
+ assert.equal((await fetch(apiBase+`/shorts/${short._id}/media`,{headers:{Authorization:'Bearer '+student.token}})).status,403);
+ await learner.reload();await learner.getByText('還沒有發布的短片').waitFor();
+ assert.deepEqual(errors,[]);
+ await writeFile('artifacts/flywheel-evidence.json',JSON.stringify({verifiedAt:new Date().toISOString(),scope:'local real MongoDB/API/browser; original text, real browser media rendering; not production LINE/YouTube verification',checks:['student questions become heatmap and candidate','teacher source-only script, approval, 30-second real recording and private upload','teacher approval/publication and student media playback','workspace initial failure and retry; heat counts visibly differentiated','wall loads media only on user request','mobile studio without document overflow','rejection removes student access immediately'],pageErrors:errors},null,2)+'\n');
+ await context.close();await studentContext.close();console.log('PASS complete teacher/student flywheel, actual recording and playback, mobile layout and rejection.');
+}finally{await browser.close();}

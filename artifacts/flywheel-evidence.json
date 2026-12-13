@@ -1,0 +1,14 @@
+{
+  "verifiedAt": "2026-12-13T13:58:36.492Z",
+  "scope": "local real MongoDB/API/browser; original text, real browser media rendering; not production LINE/YouTube verification",
+  "checks": [
+    "student questions become heatmap and candidate",
+    "teacher source-only script, approval, 30-second real recording and private upload",
+    "teacher approval/publication and student media playback",
+    "workspace initial failure and retry; heat counts visibly differentiated",
+    "wall loads media only on user request",
+    "mobile studio without document overflow",
+    "rejection removes student access immediately"
+  ],
+  "pageErrors": []
+}

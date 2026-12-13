@@ -15,7 +15,9 @@ import {
 import { api } from "../api";
 import { time, Pending, Alert, Empty } from "./shared";
 import CourseManager from "./CourseManager";
-import { modeBanner, citationLabel } from "../assistant-labels";
+import { modeBanner } from "../assistant-labels";
+import { CitationSources } from "./CitationCard";
+import { clampSourceTime, resolveCourseCitationTarget } from "../source-cards";
 export default function CourseLearning({ id, user, onBack, onChanged }) {
   const [data, setData] = useState(null),
     [error, setError] = useState(""),
@@ -36,15 +38,22 @@ export default function CourseLearning({ id, user, onBack, onChanged }) {
   const player = useRef(null),
     lastSaved = useRef(0),
     endRef = useRef(null),
-    youtube = useRef(null);
+    youtube = useRef(null),
+    consumedEntry = useRef(null);
   const staff = user.role !== "student";
   async function refresh() {
     try {
       const d = await api("/courses/" + id);
       setData(d);
-      setSelected(
-        (s) => d.videos.find((v) => v._id === s?._id) || d.videos[0] || null,
-      );
+      const entry = consumedEntry.current !== id
+        ? resolveCourseCitationTarget({ search: location.search, hash: location.hash, courseId: id, videos: d.videos })
+        : null;
+      consumedEntry.current = id;
+      setSelected((s) => entry?.video || d.videos.find((v) => v._id === s?._id) || d.videos[0] || null);
+      if (entry) {
+        setSeek(entry.start);
+        setPosition(entry.start);
+      }
     } catch (e) {
       setError(e.message);
     }
@@ -72,7 +81,7 @@ export default function CourseLearning({ id, user, onBack, onChanged }) {
       url;
     setMedia("");
     setMediaError("");
-    setPosition(0);
+    setPosition(seek);
     lastSaved.current = 0;
     if (!selected || selected.youtubeId) return;
     fetch(`/api/v1/videos/${selected._id}/media`, {
@@ -142,16 +151,17 @@ export default function CourseLearning({ id, user, onBack, onChanged }) {
       setError("來源影片目前無法使用");
       return;
     }
+    const start = clampSourceTime(c.start, video.duration);
     setSelected(video);
-    setSeek(Number(c.start) || 0);
-    setPosition(Number(c.start) || 0);
-    setLastCitation(c);
+    setSeek(start);
+    setPosition(start);
+    setLastCitation({ ...c, start });
     if (player.current && video._id === selected?._id) {
-      player.current.currentTime = Number(c.start) || 0;
+      player.current.currentTime = start;
       player.current.play().catch(() => {});
     }
     if (video.youtubeId && youtube.current)
-      youtube.current.src = `https://www.youtube-nocookie.com/embed/${video.youtubeId}?start=${Math.floor(c.start)}&autoplay=1`;
+      youtube.current.src = `https://www.youtube-nocookie.com/embed/${video.youtubeId}?start=${Math.floor(start)}&autoplay=1`;
     document.getElementById("course-player")?.scrollIntoView({
       behavior: "smooth",
       block: "center",
@@ -257,6 +267,7 @@ export default function CourseLearning({ id, user, onBack, onChanged }) {
       {tab === "manage" ? (
         <CourseManager
           data={data}
+          onSeek={(source) => { setTab("learn"); citation(source); }}
           refresh={async () => {
             await refresh();
             onChanged();
@@ -469,27 +480,8 @@ export default function CourseLearning({ id, user, onBack, onChanged }) {
                         {m.cached && "・常見問題"}
                       </span>
                       <p>{m.answer}</p>
-                      {m.citations?.map((c, j) => (
-                        <button
-                          key={j}
-                          className="btn btn-quiet citation"
-                          onClick={() => citation(c)}
-                        >
-                          <span className="ff-citation-num">
-                            {citationLabel(j)}
-                          </span>
-                          <span className="ff-citation-time">
-                            <Play size={12} className="icon" />
-                            {time(c.start)}
-                            {c.end ? `–${time(c.end)}` : ""}
-                          </span>
-                          <span>{c.title || "回到來源影片"}</span>
-                          <ArrowLeft
-                            className="icon ff-citation-arrow"
-                            size={14}
-                          />
-                        </button>
-                      ))}
+                      <CitationSources citations={m.citations || []} question={m.question}
+                        videos={data.videos} onSeek={citation} />
                     </div>
                   </div>
                 ))}

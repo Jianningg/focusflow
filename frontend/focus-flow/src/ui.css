@@ -295,3 +295,34 @@
     width: 100%;
   }
 }
+
+@layer components {
+  .learning-studio { display: grid; gap: 1.5rem; min-width: 0; }
+  .learning-studio .app-panel { min-width: 0; max-width: none; margin-block: 0; gap: .75rem; }
+  .learning-studio .app-panel > p, .heat-video h3 { margin-block: .25rem; }
+  .studio-stat { font-size: 1.4rem; font-weight: 700; }
+  .heat-video { margin-block: 1.5rem; min-width: 0; }
+  .heat-segments { display: flex; gap: .25rem; max-width: 100%; overflow-x: auto; padding-block: .5rem; }
+  .heat-segment { flex-basis: 0; flex-shrink: 0; min-width: 3.5rem; display: grid; gap: .25rem; padding: .5rem .25rem; font-size: .75rem; }
+  .heat-segment:focus-visible { outline: 2px solid #111827; outline-offset: 3px; }
+  .topic-candidate { display: flex; gap: 1rem; justify-content: space-between; align-items: center; border-block-end: 1px solid var(--color-border,#ddd); padding-block: 1rem; }
+  .topic-candidate > div { min-width: 0; overflow-wrap: anywhere; }
+  .topic-candidate small { display: block; margin-block-start: .35rem; color: var(--color-text-muted,#666); }
+  .studio-actions { display: flex; gap: .5rem; flex-wrap: wrap; margin-block: 1rem; }
+  .script-panel, .short-review { border-block-start: 1px solid var(--color-border,#ddd); padding-block: 1.5rem; margin-block-start: 1.5rem; min-width: 0; }
+  .script-text { white-space: pre-wrap; overflow-wrap: anywhere; max-height: 24rem; overflow-y: auto; background: var(--color-surface-subtle,#f5f5f5); padding: 1rem; border-radius: .5rem; font: inherit; line-height: 1.7; }
+  .script-panel blockquote { margin: 1rem 0; padding-inline-start: 1rem; border-inline-start: 3px solid #aaa; overflow-wrap: anywhere; }
+  .render-controls { margin-block-start: 1rem; }
+  .learning-studio progress { width: 100%; margin-block: 1rem; }
+  .review-media { min-width: 0; margin-block: 1rem; }
+  .review-media video { display: block; width: min(100%,360px); aspect-ratio: 9 / 16; max-height: 640px; background: #171717; border-radius: .6rem; object-fit: contain; margin-block-end: .75rem; }
+  .review-media iframe { width: min(100%,480px); aspect-ratio: 16 / 9; border: 0; }
+  .studio-selector { margin-block-start: 2rem; }
+  .short-grid { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,280px),1fr)); gap: 1.5rem; }
+  @media (max-width: 600px) {
+    .topic-candidate { align-items: stretch; flex-direction: column; }
+    .learning-studio .sectionheading { flex-wrap: wrap; }
+    .learning-studio .field { min-width: 0; }
+    .learning-studio .ff-checkbox-row { display: flex; align-items: flex-start; white-space: normal; }
+  }
+}
