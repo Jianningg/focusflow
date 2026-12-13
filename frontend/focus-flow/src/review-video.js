@@ -77,14 +77,19 @@ function firstSentence(text, limit = 28) {
 
 /** Teacher-demo style: each chapter = headline, lecture footage, label and subtitles. */
 function lectureStoryboard({ title, course, selected, reducedMotion }) {
+  // With answer points the short follows the student's answer: the question
+  // stays on top and each chapter's headline is the answer sentence citing it.
+  const answered = selected.some((source) => typeof source.point === "string" && source.point.trim());
   const total = selected.length + 1;
   const body = DURATION - 3;
   const scenes = selected.map((source, index) => {
     const quote = excerpt(source.text, 150);
     const label = excerpt(String(source.title || source.videoTitle || "課程教材"), 24).text;
+    const point = typeof source.point === "string" && source.point.trim() ? excerpt(source.point.trim(), 60).text : "";
     return {
       kind: "source", start: index * body / selected.length, end: (index + 1) * body / selected.length,
-      headline: index === 0 ? title : firstSentence(source.text),
+      headline: answered ? (point || firstSentence(source.text)) : index === 0 ? title : firstSentence(source.text),
+      question: answered ? title : "", point,
       title, ...quote, subtitles: subtitleChunks(quote.text), source: { ...source },
       label, time: shortTime(source.start),
       caption: `${timestamp(source.start)}–${timestamp(source.end)} · ${label}`,
@@ -94,10 +99,10 @@ function lectureStoryboard({ title, course, selected, reducedMotion }) {
   });
   scenes.push({
     kind: "outro", start: body, end: DURATION, title, chapter: total, chapters: total,
-    text: "回到課程，看完整講解", courseTitle: course,
-    stops: scenes.map((scene) => ({ time: scene.time, label: firstSentence(scene.source.text, 14) })),
+    text: answered ? "這題的重點" : "回到課程，看完整講解", courseTitle: course,
+    stops: scenes.map((scene) => ({ time: scene.time, label: scene.point ? excerpt(scene.point, 14).text : firstSentence(scene.source.text, 14) })),
   });
-  return { width: WIDTH, height: HEIGHT, fps: FPS, duration: DURATION, template: "lecture", reducedMotion: Boolean(reducedMotion), scenes };
+  return { width: WIDTH, height: HEIGHT, fps: FPS, duration: DURATION, template: "lecture", answered, reducedMotion: Boolean(reducedMotion), scenes };
 }
 
 export function createReviewStoryboard({ topic, evidence, courseTitle = "", template = "lecture", reducedMotion = false } = {}) {
@@ -446,8 +451,13 @@ function drawLectureFrame(ctx, board, elapsed, footage) {
     ctx.save();
     ctx.globalAlpha = enter;
     ctx.translate(motion ? -28 * (1 - enter) : 0, 0);
-    const headline = fittedText(ctx, scene.headline, { width: 624, height: 190, size: 50, minSize: 34, weight: 800, leading: 1.28 });
-    headline.lines.forEach((line, i) => inkText(ctx, line, 48, 132 + i * headline.lineHeight, headline.size, SNOW, 800));
+    if (scene.question) {
+      const q = fittedText(ctx, "Q　" + scene.question, { width: 624, height: 36, size: 26, minSize: 20, weight: 600 });
+      inkText(ctx, q.lines[0], 48, 126, q.size, GOLD, 600);
+    }
+    const headTop = scene.question ? 172 : 132;
+    const headline = fittedText(ctx, scene.headline, { width: 624, height: 340 - headTop, size: 50, minSize: 32, weight: 800, leading: 1.28 });
+    headline.lines.forEach((line, i) => inkText(ctx, line, 48, headTop + i * headline.lineHeight, headline.size, SNOW, 800));
     ctx.restore();
     ctx.fillStyle = TEAL;
     ctx.fillRect(48, 344, 624 * enter, 3);
@@ -499,7 +509,7 @@ function drawLectureFrame(ctx, board, elapsed, footage) {
     ctx.globalAlpha = 0.25 + 0.75 * fade;
     sub.lines.forEach((line, i) => inkText(ctx, line, 80, top + i * sub.lineHeight + (motion ? 10 * (1 - fade) : 0), sub.size, SNOW, 600));
     ctx.restore();
-    inkText(ctx, scene.truncated || sub.clipped ? "老師原話節錄 … · 完整內容請回課程" : "老師原話 · 點課程可回到這一段", 48, 1146, 21, MIST, 500);
+    inkText(ctx, scene.point ? "重點由 AI 依老師原話整理 · 字幕為老師原話" : scene.truncated || sub.clipped ? "老師原話節錄 … · 完整內容請回課程" : "老師原話 · 點課程可回到這一段", 48, 1146, 21, MIST, 500);
   } else {
     ctx.save();
     ctx.globalAlpha = enter;

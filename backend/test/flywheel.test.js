@@ -1055,3 +1055,29 @@ test("a publication that loses persisted script ownership cannot commit or relea
     );
   }
 });
+
+test("scripts from an AI-answered question carry the answer sentence that cites each source", async () => {
+  const answered = await Message.create({
+    course: String(course._id),
+    user: String(student._id),
+    requestId: "q-answered",
+    question: "What does normalization do?",
+    mode: "gemini",
+    answer: "Normalization removes duplicated facts [1]. It is applied step by step [1, 2]；unrelated [9]。",
+    citations: [{ video: String(video._id), start: 10, end: 30, text: segment.text }],
+  });
+  const r = await api("/courses/" + course._id + "/scripts", teacher, {
+    topic: "What does normalization do?",
+    questionId: String(answered._id),
+    mode: "extractive",
+  });
+  assert.equal(r.status, 201, JSON.stringify(r));
+  assert.equal(r.script.evidence.length, 1);
+  assert.equal(r.script.evidence[0].point, "Normalization removes duplicated facts");
+  assert.equal(r.script.evidence[0].pointBy, "ai-answer");
+  assert.equal(r.script.evidence[0].text, segment.text, "original text is untouched");
+  assert.match(r.script.text, /重點：Normalization removes duplicated facts/);
+  // Original-text answers never become points.
+  const plain = await make();
+  assert.equal(plain.evidence.some((e) => "point" in e), false);
+});

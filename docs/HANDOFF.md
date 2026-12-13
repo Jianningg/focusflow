@@ -4,6 +4,7 @@
 
 - 新預設樣式 `lecture`（`review-video.js` 的 `lectureStoryboard`／`drawLectureFrame`），舊 `kinetic`、`classic` 保留。講課畫面由 `frontend/focus-flow/src/lecture-footage.js` 提供：本機媒體用 `<video>`；YouTube 用 `getDisplayMedia`（preferCurrentTab）擷取本分頁，`CropTarget`＋`cropTo` 裁切到嵌入框（不支援時以 getBoundingClientRect 手動裁切），以 YouTube iframe postMessage（`seekTo`／`playVideo`／`loadVideoById`／`listening`）控制播放。`/courses/:id/hotspots` 的 videos 多回傳 `youtubeId` 與 `hasMedia`（不回傳伺服器路徑）。
 - 驗證：完整 `npm test` 通過；`scripts/lecture-short-e2e.mjs`（需本機 API＋Mongo＋xvfb）在 Chromium 實錄兩支短片，證據 `artifacts/lecture-short-evidence.json`。YouTube 是用本機替身嵌入模擬，**真正 YouTube 的 postMessage 控制與分享分頁流程需部署後在正式站用教師帳號實測**。
+- 使用者進一步要求「針對問的那個主題做短片」，選了「用 AI 回答當主線的解題短片」：`flywheel.js` 的 `answerPoints` 把學生 Gemini 回答中引用各片段的句子存成 `evidence[].point`，lecture 樣式以它當每段大標題、上方固定顯示問題。
 - 28 秒直式宣傳片（1080×1920、30fps、點擊音效、無旁白）：`scripts/promo-vertical/run.sh` 在本機示範環境（docker Mongo、mock Gemini、假 LINE 設定、自製投影片講課影片）擷取 App 畫面，`compose.py` 合成老師風格（深色格線底、白字＋金色重點標題、App 畫面卡片、游標點擊、結尾 Logo／功能標籤／掃碼試用＋網站 QR）。成片放在專案共用檔案 `demo-video/focusflow-promo-vertical-28s.mp4`，不進 Git。畫面標示「示範環境・模擬資料」。
 - App 變更需 Render Manual Deploy 才會上線。
 

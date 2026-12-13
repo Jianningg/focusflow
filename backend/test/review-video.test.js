@@ -185,3 +185,20 @@ test("footage plan picks YouTube capture, local media or a placeholder per cited
   const plan = footagePlan(board, [{ id: "video-1", youtubeId: "abc" }, { id: "video-2", hasMedia: true }]);
   assert.deepEqual([...plan], [["video-1", { kind: "youtube", youtubeId: "abc" }], ["video-2", { kind: "file" }], ["video-3", { kind: "none" }]]);
 });
+
+test("lecture shorts follow the student's answer when sources carry answer points", () => {
+  const evidence = [
+    source({ point: "資料庫管理系統是用來建立、維護和使用資料庫的軟體", start: 45, end: 75 }),
+    source({ segment: "s2", start: 75, end: 100, text: "資料庫管理系統提供新增、查詢、修改、刪除四種基本操作。" }),
+  ];
+  const board = createReviewStoryboard({ topic: "什麼是資料庫管理系統？", evidence });
+  assert.equal(board.answered, true);
+  const [first, second, outro] = board.scenes;
+  assert.equal(first.question, "什麼是資料庫管理系統？");
+  assert.equal(first.headline, "資料庫管理系統是用來建立、維護和使用資料庫的軟體");
+  assert.equal(second.headline, "資料庫管理系統提供新增、查詢、修改、刪除四種基本操作");
+  assert.equal(first.text, evidence[0].text, "subtitles stay the teacher's original words");
+  assert.equal(outro.text, "這題的重點");
+  assert.equal(outro.stops[0].label, "資料庫管理系統是用來建立、維…");
+  assert.equal(createReviewStoryboard({ topic: "主題", evidence: [source()] }).answered, false);
+});
