@@ -23,6 +23,8 @@ export const Script = make("Script", {
   topic: String,
   evidence: [Schema.Types.Mixed],
   text: { type: String, maxlength: 20000 },
+  // Structured AI mini-lesson (mode "lesson"); null for other modes.
+  lesson: { type: Schema.Types.Mixed, default: null },
   mode: String,
   history: [Schema.Types.Mixed],
   status: {

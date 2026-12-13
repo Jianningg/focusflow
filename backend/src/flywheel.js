@@ -13,6 +13,8 @@ import {
 import { Script, Short, ShortMedia } from "./extension-models.js";
 import { wrap, fail, staff } from "./auth.js";
 import { courseAccess } from "./courses.js";
+import { generateLesson } from "./lesson.js";
+import { generateNarration, narrationLines } from "./narration.js";
 import {
   generateScript,
   parseYouTube,
@@ -124,6 +126,7 @@ const snapshot = (s, at = new Date()) => ({
   topic: s.topic,
   evidence: s.evidence,
   text: s.text,
+  ...(s.lesson ? { lesson: s.lesson } : {}),
   status: s.status,
   note: s.note || "",
   mode: s.mode || "gemini",
@@ -153,7 +156,7 @@ async function shortAccess(user, key) {
 }
 async function sourceScope(course) {
   const videos = await Video.find({ $or: [{ course }, { courses: course }] })
-    .select("_id title duration")
+    .select("_id title duration youtubeId path")
     .lean();
   const segments = await Segment.find({
     video: { $in: videos.map((v) => String(v._id)) },
@@ -196,7 +199,26 @@ async function studentQuestions(course) {
     .sort({ createdAt: 1 })
     .lean();
 }
-function evidenceOf(segments, videos) {
+// Pair each cited segment with the sentence of the student's AI answer that
+// cites it ("[2]" -> citations[1]), so a short can follow the answer. Original
+// text answers (extractive mode) and old "[S11]" answers yield no points.
+function answerPoints(q, segments) {
+  const points = new Map();
+  if (!q || q.mode === "extractive" || typeof q.answer !== "string") return points;
+  const sentences = q.answer.split(/(?<=[。！？!?；;]|\.\s)/);
+  for (const sentence of sentences) {
+    const refs = [...sentence.matchAll(/\[(\d+(?:\s*[,，、]\s*\d+)*)\]/g)].flatMap((m) => m[1].match(/\d+/g).map(Number));
+    const text = sentence.replace(/\s*\[(\d+(?:\s*[,，、]\s*\d+)*)\]/g, "").replace(/[。！？!?；;，,.\s]+$/, "").trim();
+    if (!text) continue;
+    for (const n of refs) {
+      const c = (q.citations || [])[n - 1];
+      const seg = c && resolvedSegments({ citations: [c] }, segments)[0];
+      if (seg && !points.has(String(seg._id))) points.set(String(seg._id), text.slice(0, 200));
+    }
+  }
+  return points;
+}
+function evidenceOf(segments, videos, points = new Map()) {
   return segments.map((s) => ({
     segment: String(s._id),
     video: s.video,
@@ -204,19 +226,22 @@ function evidenceOf(segments, videos) {
     start: s.start,
     end: s.end,
     text: s.text,
+    ...(points.has(String(s._id)) ? { point: points.get(String(s._id)), pointBy: "ai-answer" } : {}),
   }));
 }
 async function scriptText(topic, evidence, mode) {
   evidenceBudget(evidence);
   if (mode === "extractive")
     return bounded(
-      "原文複習腳本（僅引用來源，未使用生成式 AI）\n" +
+      (evidence.some((s) => s.point)
+        ? "原文複習腳本（重點取自學生提問的 AI 回答，原文未改寫）\n"
+        : "原文複習腳本（僅引用來源，未使用生成式 AI）\n") +
         topic +
         "\n" +
         evidence
           .map(
             (s, i) =>
-              `[${i + 1}] ${s.text}\n來源：${s.title || "課程影片"} ${s.start}–${s.end} 秒`,
+              `[${i + 1}] ${s.point ? `重點：${s.point}\n原文：` : ""}${s.text}\n來源：${s.title || "課程影片"} ${s.start}–${s.end} 秒`,
           )
           .join("\n"),
       "腳本",
@@ -228,6 +253,15 @@ async function scriptText(topic, evidence, mode) {
     "腳本",
     20000,
   );
+}
+// Text for review plus, in "lesson" mode, the structured AI mini-lesson.
+async function scriptContent(topic, evidence, mode) {
+  if (mode === "lesson") {
+    evidenceBudget(evidence);
+    const { lesson, text } = await generateLesson({ topic, evidence });
+    return { text: bounded(text, "腳本", 20000), lesson };
+  }
+  return { text: await scriptText(topic, evidence, mode), lesson: null };
 }
 async function mutateScript(script, expected, changes) {
   version(expected);
@@ -401,6 +435,9 @@ export function flywheelRoutes(r) {
           id: String(v._id),
           title: v.title,
           duration: v.duration,
+          // Lets the lecture-style short show the cited footage.
+          youtubeId: v.youtubeId || undefined,
+          hasMedia: Boolean(v.path),
           questionCount: perVideo.get(String(v._id)) || 0,
           segments: segments
             .filter((s) => s.video === String(v._id))
@@ -440,7 +477,8 @@ export function flywheelRoutes(r) {
       await courseAccess(req.user, course);
       const topic = bounded(req.body.topic, "腳本主題", 300);
       const scope = await sourceScope(course);
-      let segments;
+      let segments,
+        points = new Map();
       if (req.body.questionId) {
         const q = await Message.findOne({
           _id: id(req.body.questionId),
@@ -449,6 +487,7 @@ export function flywheelRoutes(r) {
         const user =
           q && (await User.findOne({ _id: q.user, role: "student" }));
         segments = user ? resolvedSegments(q, scope.segments) : [];
+        if (user) points = answerPoints(q, scope.segments);
       } else {
         // Legacy manual topics may predate video records; retain their existing source path.
         segments = scope.segments.length
@@ -459,15 +498,16 @@ export function flywheelRoutes(r) {
               .lean();
       }
       if (!segments.length) fail(422, "課程尚無可引用逐字稿或問題來源已失效");
-      const evidence = evidenceOf(segments, scope.videos),
+      const evidence = evidenceOf(segments, scope.videos, points),
         mode = req.body.mode || "gemini",
-        text = await scriptText(topic, evidence, mode);
+        { text, lesson } = await scriptContent(topic, evidence, mode);
       const initial = {
         course,
         author: String(req.user._id),
         topic,
         evidence,
         text,
+        ...(lesson ? { lesson } : {}),
         mode,
         status: "draft",
         version: 1,
@@ -509,7 +549,7 @@ export function flywheelRoutes(r) {
         fail(409, "腳本狀態或版本不符");
       scriptBudget(s.toObject());
       const mode = req.body.mode || s.mode || "gemini";
-      const text = await scriptText(
+      const { text, lesson } = await scriptContent(
         s.topic + "；審核修訂要求：" + (s.note || ""),
         s.evidence,
         mode,
@@ -518,6 +558,7 @@ export function flywheelRoutes(r) {
         script: await mutateScript(s, req.body.version, {
           status: "draft",
           text,
+          lesson,
           mode,
         }),
       });
@@ -539,6 +580,7 @@ export function flywheelRoutes(r) {
           topic: saved.topic || s.topic,
           evidence: saved.evidence || s.evidence,
           text,
+          lesson: saved.lesson || null,
           mode: saved.mode || "gemini",
           status: "draft",
           note: saved.note || "",
@@ -557,6 +599,22 @@ export function flywheelRoutes(r) {
           status: "discarded",
         }),
       });
+    }),
+  );
+  r.post(
+    "/scripts/:id/narration",
+    staff,
+    wrap(async (req, res) => {
+      const s = await scriptAccess(req.user, req.params.id);
+      if (Number(req.body.version) !== s.version || s.status !== "approved")
+        fail(409, "須使用目前核准的腳本版本");
+      if (s.mode !== "lesson" || !s.lesson) fail(400, "只有 AI 教學影片腳本可以加 AI 旁白");
+      const lines = narrationLines(s.topic, s.lesson);
+      const audio = await generateNarration({ key: `${s._id}:${s.version}`, lines });
+      res.set("Content-Type", "audio/wav");
+      res.set("Cache-Control", "private, no-store");
+      res.set("X-Narration-Lines", String(lines.length));
+      res.send(audio);
     }),
   );
   r.post(

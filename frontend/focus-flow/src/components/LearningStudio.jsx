@@ -1,7 +1,8 @@
 import React, {useEffect,useRef,useState} from 'react';
 import {api} from '../api';
 import {Alert,Empty,time} from './shared';
-import {renderReviewVideo,reviewVideoTitle} from '../review-video';
+import {prepareNarration,renderReviewVideo,reviewVideoTitle} from '../review-video';
+import {lectureFootageOpener} from '../lecture-footage';
 import ShortMedia from './ShortMedia';
 import ReviewPreview from './ReviewPreview';
 
@@ -20,10 +21,11 @@ export default function LearningStudio({courseId,courseTitle='',onSeek}){
  }
  useEffect(()=>{setHotspots(null);setScripts([]);setShorts([]);setTopic('');setQuestionId('');setError('');setNotice('');load().catch(e=>setError(e.message));return()=>{request.current++;controller.current?.abort();};},[courseId]);
  async function run(fn,message){setError('');setNotice('');setWorking('saving');try{await fn();await load();setNotice(message||'已更新');}catch(e){setError(e.message);}finally{setWorking('');}}
- async function render(script,template){
+ async function render(script,template,narration=null){
   setError('');setNotice('');setWorking('rendering');setProgress(0);controller.current=new AbortController();
   try{
-   const blob=await renderReviewVideo({topic:script.topic,evidence:script.evidence,courseTitle,template,onProgress:p=>setProgress(Math.round(p*100)),signal:controller.current.signal});
+   const openFootage=template==='lecture'?lectureFootageOpener({videos:hotspots?.videos||[],token:sessionStorage.getItem('focusflow.token')}):null;
+   const blob=await renderReviewVideo({topic:script.topic,evidence:script.evidence,courseTitle,template,lesson:script.lesson||null,narration:template==='lesson'?narration:null,openFootage,onProgress:p=>setProgress(Math.round(p*100)),signal:controller.current.signal});
    if(controller.current.signal.aborted)throw new DOMException('已取消','AbortError');
    setWorking('uploading');
    const form=new FormData();form.append('video',blob,blob.type.startsWith('video/mp4')?'review.mp4':'review.webm');form.append('version',String(script.version));form.append('title',reviewVideoTitle(script.topic));form.append('rightsConfirmed','true');form.append('disclosureConfirmed','true');
@@ -50,7 +52,7 @@ export default function LearningStudio({courseId,courseTitle='',onSeek}){
      </div>
     </div>):<Empty title="尚無可統計教材"/>}
     <h3>常見問題候選</h3>
-    {hotspots.candidates.length?hotspots.candidates.map(candidate=><div className="topic-candidate" key={candidate.questionId}><div><b>{candidate.question}</b><small>{candidate.count} 次提問 · {candidate.segmentIds.length} 個來源片段</small></div><button className="btn" disabled={!!working} onClick={()=>{setTopic(candidate.question);setQuestionId(candidate.questionId);setNotice('已選取實際學生問題，建立腳本時會凍結對應原文。');}}>使用此問題</button></div>):<p className="muted">學生提問並引用教材後，會在此出現候選主題。</p>}
+    {hotspots.candidates.length?hotspots.candidates.map(candidate=><div className="topic-candidate" key={candidate.questionId}><div><b>{candidate.question}</b><small>{candidate.count} 次提問 · {candidate.segmentIds.length} 個來源片段</small></div><button className="btn" disabled={!!working} onClick={()=>{setTopic(candidate.question);setQuestionId(candidate.questionId);setMode('lesson');setNotice('已選取實際學生問題，預設用 AI 教學影片；建立腳本時會凍結對應原文。');}}>使用此問題</button></div>):<p className="muted">學生提問並引用教材後，會在此出現候選主題。</p>}
    </>:loadFailed?<p>無法讀取工作台，請重新讀取。</p>:<p role="status">正在讀取學生提問…</p>}
    <button className="btn btn-quiet" disabled={!!working} onClick={()=>run(load,'已重新讀取提問熱點')}>重新讀取工作台</button>
   </section>
@@ -59,7 +61,7 @@ export default function LearningStudio({courseId,courseTitle='',onSeek}){
    <p>選取學生問題或輸入主題，核對凍結原文，再核准腳本及產生短片。</p>
    <form onSubmit={event=>{event.preventDefault();run(async()=>{await api(`/courses/${courseId}/scripts`,{topic,mode,...(questionId?{questionId}:{})});setTopic('');setQuestionId('');},'腳本已建立，請先核對來源。');}}>
     <label className="field">腳本主題<input className="input" value={topic} required maxLength={300} onChange={event=>{setTopic(event.target.value);setQuestionId('');}}/></label>
-    <label className="field">腳本方式<select className="select" value={mode} onChange={event=>setMode(event.target.value)}><option value="extractive">原文編排（不呼叫生成模型）</option><option value="gemini">Gemini 腳本（需已設定服務）</option></select></label>
+    <label className="field">腳本方式<select className="select" value={mode} onChange={event=>setMode(event.target.value)}><option value="lesson">AI 教學影片（Gemini 依老師原文寫迷你課）</option><option value="extractive">原文編排（不呼叫生成模型）</option><option value="gemini">Gemini 腳本（需已設定服務）</option></select></label>
     <button className="btn btn-primary" disabled={!!working}>建立腳本</button>
    </form>
    {scripts.map(script=><ScriptPanel key={script._id} script={script} busy={!!working} run={run} onRender={render} courseTitle={courseTitle}/>)}
@@ -73,15 +75,23 @@ export default function LearningStudio({courseId,courseTitle='',onSeek}){
 }
 
 function ScriptPanel({script:s,busy,run,onRender,courseTitle}){
- const [version,setVersion]=useState(s.version),[note,setNote]=useState(''),[rights,setRights]=useState(false),[disclosure,setDisclosure]=useState(false),[template,setTemplate]=useState('kinetic');
- useEffect(()=>{setVersion(s.version);setRights(false);setDisclosure(false);},[s.version]);
+ const [version,setVersion]=useState(s.version),[note,setNote]=useState(''),[rights,setRights]=useState(false),[disclosure,setDisclosure]=useState(false),[template,setTemplate]=useState(s.mode==='lesson'&&s.lesson?'lesson':'lecture'),[narration,setNarration]=useState(null),[voiceState,setVoiceState]=useState('');
+ useEffect(()=>{setVersion(s.version);setRights(false);setDisclosure(false);setNarration(null);setVoiceState('');},[s.version]);
+ async function makeVoice(){
+  setVoiceState('loading');
+  try{
+   const response=await fetch(`/api/v1/scripts/${s._id}/narration`,{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+sessionStorage.getItem('focusflow.token')},body:JSON.stringify({version:s.version})});
+   if(!response.ok){const result=await response.json().catch(()=>({}));throw Error(result.error||'AI 旁白產生失敗');}
+   setNarration(await prepareNarration(await response.arrayBuffer(),s.topic,s.lesson));setVoiceState('');
+  }catch(e){setVoiceState(e.message);}
+ }
  const history=s.history?.length?s.history:[s];const selected=history.find(h=>h.version===Number(version))||s;
  return <article className="script-panel" aria-label={`腳本：${s.topic}`}>
   <div className="sectionheading"><h3>{s.topic}</h3><span className="badge">{statuses[s.status]} · v{s.version}</span></div>
-  <p className="microcopy">{s.mode==='extractive'?'原文編排，未使用生成式 AI':'Gemini 腳本，請核對所有來源'} · 凍結 {s.evidence?.length||0} 個原文片段</p>
+  <p className="microcopy">{s.mode==='extractive'?'原文編排，未使用生成式 AI':s.mode==='lesson'?'AI 教學影片：Gemini 依老師原文寫成迷你課，請核對每一步的出處':'Gemini 腳本，請核對所有來源'} · 凍結 {s.evidence?.length||0} 個原文片段</p>
   <label className="field">腳本版本<select className="select" value={version} onChange={e=>setVersion(Number(e.target.value))}>{history.map(h=><option key={h.version} value={h.version}>v{h.version} · {statuses[h.status]||h.status}</option>)}</select></label>
   <pre className="script-text">{selected.text}</pre>
-  <details><summary>核對凍結來源原文</summary>{(selected.evidence||[]).map((e,i)=><blockquote key={i}><b>[{i+1}] {e.title||'教材'} · {time(e.start)}–{time(e.end)}</b><p>{e.text}</p></blockquote>)}</details>
+  <details><summary>核對凍結來源原文</summary>{(selected.evidence||[]).map((e,i)=><blockquote key={i}><b>[{i+1}] {e.title||'教材'} · {time(e.start)}–{time(e.end)}</b>{e.point&&<p><b>重點（AI 回答）：</b>{e.point}</p>}<p>{e.text}</p></blockquote>)}</details>
   <div className="studio-actions">
    <button className="btn" disabled={busy} onClick={()=>run(()=>navigator.clipboard.writeText(selected.text),'腳本已複製')}>複製完整腳本</button>
    {Number(version)!==s.version&&s.status!=='discarded'&&<button className="btn" disabled={busy} onClick={()=>run(()=>api(`/scripts/${s._id}/restore`,{version:s.version,restoreVersion:Number(version)}),'舊內容已還原為新的草稿版本')}>還原此版本為新草稿</button>}
@@ -95,12 +105,21 @@ function ScriptPanel({script:s,busy,run,onRender,courseTitle}){
    </div>
   </>}
   {s.status==='approved'&&<div className="render-controls">
-   <p>產生 30 秒複習短片，保留教材原文與出處，沒有旁白；兩種樣式都不需 AI API 費。</p>
-   <label className="field">短片樣式<select className="select" value={template} disabled={busy} onChange={e=>setTemplate(e.target.value)}><option value="kinetic">動態重點字卡＋圖示</option><option value="classic">簡潔原文卡片</option></select></label>
-   <ReviewPreview topic={s.topic} evidence={s.evidence} courseTitle={courseTitle} template={template} busy={busy}/>
+   {template==='lesson'?<>
+    <p>產生 AI 教學影片：動畫圖解、字幕，每一步都標出老師原片的時間。可再加 AI 旁白。</p>
+    <div className="studio-actions">
+     {narration?<><span className="badge">已加入 AI 旁白</span><button type="button" className="btn btn-quiet" disabled={busy} onClick={()=>setNarration(null)}>不要旁白</button></>
+      :<button type="button" className="btn" disabled={busy||voiceState==='loading'} onClick={makeVoice}>{voiceState==='loading'?'正在產生 AI 旁白…':'加入 AI 旁白（Gemini 語音）'}</button>}
+    </div>
+    {voiceState&&voiceState!=='loading'&&<p className="alert alert-warning" role="alert">{voiceState}</p>}
+    <p className="microcopy">旁白由 Gemini 語音念出字幕內容，每個腳本版本只呼叫一次。使用 Google 的免費額度，額度用完時會顯示提示，可先不加旁白。</p>
+   </>:<p>產生 30 秒複習短片，保留教材原文與出處，沒有旁白；這個樣式不需 AI API 費。</p>}
+   {template==='lecture'&&<p className="microcopy">「講課片段」會放入學生問到的那幾段講課畫面。YouTube 教材需在瀏覽器詢問時選擇分享「這個分頁」（建議電腦版 Chrome／Edge），只擷取影片區域，不會錄到其他畫面。</p>}
+   <label className="field">短片樣式<select className="select" value={template} disabled={busy} onChange={e=>setTemplate(e.target.value)}>{s.mode==='lesson'&&s.lesson&&<option value="lesson">AI 教學影片（動畫圖解＋字幕）</option>}<option value="lecture">講課片段＋字幕（深色直式）</option><option value="kinetic">動態重點字卡＋圖示</option><option value="classic">簡潔原文卡片</option></select></label>
+   <ReviewPreview topic={s.topic} evidence={s.evidence} courseTitle={courseTitle} template={template} lesson={s.lesson||null} narration={narration} busy={busy||voiceState==='loading'}/>
    <label className="check ff-checkbox-row"><input type="checkbox" className="checkbox" checked={rights} onChange={e=>setRights(e.target.checked)}/>我有權使用教材並製作站內複習短片</label>
    <label className="check ff-checkbox-row"><input type="checkbox" className="checkbox" checked={disclosure} onChange={e=>setDisclosure(e.target.checked)}/>我已檢查原文引用與內容標示</label>
-   <button className="btn btn-primary" disabled={busy||!rights||!disclosure} onClick={()=>onRender(s,template)}>一鍵產生複習短片</button>
+   <button className="btn btn-primary" disabled={busy||!rights||!disclosure} onClick={()=>onRender(s,template,narration)}>{template==='lesson'?'一鍵產生 AI 教學影片':'一鍵產生複習短片'}</button>
    <details><summary>提交已在外部製作的 YouTube 成品</summary><form onSubmit={e=>{e.preventDefault();const f=Object.fromEntries(new FormData(e.currentTarget));run(()=>api(`/scripts/${s._id}/shorts`,{...f,externalProductionConfirmed:true,rightsConfirmed:true,disclosureConfirmed:true}),'外部成品已送審');}}>
     <label className="field">成品標題<input className="input" name="title" required maxLength={200}/></label><label className="field">YouTube 成品連結<input className="input" type="url" name="youtubeUrl" required/></label>
     <label className="check ff-checkbox-row"><input className="checkbox" type="checkbox" required/>我確認外部製作、素材權利與 AI 內容揭露</label><button className="btn" disabled={busy}>提交外部成品審核</button>
