@@ -28,7 +28,7 @@ for (const [i, [, email, role]] of people.slice(1).entries()) {
 
 const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || undefined, headless: false, args: ["--no-sandbox", "--autoplay-policy=no-user-gesture-required"] });
 try {
-  const context = await browser.newContext({ viewport: { width: 1180, height: 1300 }, deviceScaleFactor: 1 });
+  const context = await browser.newContext({ viewport: { width: 1180, height: 1300 }, deviceScaleFactor: 2 });
   await context.addInitScript((t) => sessionStorage.setItem("focusflow.token", t), teacher);
   const t = await context.newPage();
   t.on("console", (m) => { if (m.type() === "error") console.log("browser:", m.text()); });
