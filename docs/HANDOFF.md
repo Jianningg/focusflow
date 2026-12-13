@@ -1,10 +1,10 @@
-# 進行中：2026-12-14 新示範影片（Gemini 配音＋音效）與展示網頁
+# 最新更新：2026-12-14 新示範影片（Gemini 配音＋音效）與展示網頁
 
 - 使用者要求（2026-12-14 00:34 台北）：做新的示範影片，加入配音、音效，並更新展示網頁「FocusFlow 展示」（https://claude.ai/artifact/KySwoXCbwRTrqm85zgbmYW）。配音選 Gemini 語音（gemini-3.8-flash-tts，Kore，和 App 旁白同款）。
 - 已完成：腳本 10 句（scripts/promo-v2/lines.json）；配音由 scripts/promo-v2/voice.mjs 產生，檔案在專案檔案 demo-video/v2-voice/；合成用 scripts/promo-v2/compose2.py（在 .local/promo 執行，先跑 scripts/promo-vertical/run.sh 取得畫面、brand.mjs 產生標誌）。成品：專案檔案 demo-video/focusflow-demo-v2-voice.mp4（1080×1920，約 36 秒，旁白＋點擊／轉場音效）。
 - 雲端環境的 Gemini 金鑰：Network secret 會放在 Authorization 標頭，Gemini 回 403；要用環境變數 GEMINI_API_KEY（使用者已加），且只有新的工作階段讀得到。
-- 下一步：把新影片與封面加進展示網頁、改掉「沒有旁白」的說明、在功能區加上 AI 教學影片、更新頁尾日期；開 PR 收錄 scripts/promo-v2。
-- 待使用者處理：看過新影片與展示網頁後確認；合併 PR。
+- 展示網頁已更新（2026-12-14）：最上方新增直式配音影片（demo-v2.mp4、poster-v2.jpg），舊兩支標為「沒有旁白」；功能區加「AI 教學影片」；頁尾日期 2026-12-14。帳號密碼欄未動，管理員帳密不上頁面。
+- 待使用者處理：看過新影片與展示網頁後確認；合併收錄 scripts/promo-v2 的 PR。
 
 ---
 
