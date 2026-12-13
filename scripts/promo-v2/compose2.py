@@ -52,7 +52,7 @@ def scene_quiz(frame, t, dur, enter):
     phone(frame, lesson_frame(min(80.0, 62.0 + t * 1.6)), enter)
 
 
-PANEL_CROP, PANEL_PAD = (0, 60, 1628, 1300), 48
+PANEL_CROP, PANEL_PAD = (0, 60, 1300, 1300), 40
 PLAY_BUTTON = (1054, 580)  # "播放預覽（含 AI 旁白）" in lesson-panel.png pixels
 
 
