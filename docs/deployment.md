@@ -6,7 +6,7 @@ GitHub Pages 只提供靜態檔案，不能執行 Express、登入驗證或 Mong
 
 ## 既有網站目前狀態
 
-截至 2026-12-12，網站部署於 <https://focusflow-uil8.onrender.com/>，已部署到 PR #14，並用 `EXTERNAL_PIPELINE=gemini` 啟用影片＋AI 主線；正式教師／學生展示帳號已建立並通過角色登入驗證。完整證據及未驗收範圍見 [上線說明](live-site.md)。操作步驟見 [使用指南](user-guide.md)。
+截至 2026-12-12，網站部署於 <https://focusflow-uil8.onrender.com/>，已部署到 PR #14，並用 `EXTERNAL_PIPELINE=gemini` 啟用影片＋AI 主線；正式教師／學生展示帳號已建立並通過角色登入驗證。未驗收範圍見 [需求驗收對照](acceptance.md)。操作步驟見 [使用指南](user-guide.md)。
 
 維護現有網站請直接使用下方「後續更新」，不必重新建立 Atlas、Blueprint 或展示帳號。第 1～4 節適用於從零部署另一套環境。
 
@@ -75,7 +75,7 @@ GitHub Pages 只提供靜態檔案，不能執行 Express、登入驗證或 Mong
 
 只有 README、`docs/` 或驗收紀錄更新時，不需要重新部署應用。更新時保留 `MONGODB_URI`、`MONGODB_DB_NAME` 與 `JWT_SECRET`，不重新 seed 或建立另一套空資料庫。已有管理員時，修改初始 `ADMIN_PASSWORD` 不會重設該使用者原密碼。
 
-Render 的 `ADMIN_EMAIL`／`ADMIN_PASSWORD` 是首次啟動網站用；雲端建帳工具的 `FOCUSFLOW_ADMIN_EMAIL`／`FOCUSFLOW_ADMIN_PASSWORD` 是登入既有網站的安全綁定。兩組用途不同，工具設定見 [帳號管理](provision-users.md)，不要把這些私密值放進儲存庫。
+Render 的 `ADMIN_EMAIL`／`ADMIN_PASSWORD` 是首次啟動網站用；雲端建帳工具的 `FOCUSFLOW_ADMIN_EMAIL`／`FOCUSFLOW_ADMIN_PASSWORD` 是登入既有網站的安全綁定。兩組用途不同，不要把這些私密值放進儲存庫。
 
 ## 啟用影片＋AI 主線（語意檢索、Gemini、自動逐字稿）
 

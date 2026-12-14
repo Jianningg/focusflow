@@ -59,7 +59,7 @@ node scripts/onboarding-states-e2e.mjs
 NODE_USE_ENV_PROXY=1 node scripts/verify-site.mjs
 ```
 
-此指令驗證 HTTPS、資料庫就緒、靜態資源及未登入的拒絕回應；不建立帳號、不測已登入的完整課程流程。只有連線實際通過後才更新公開證據。建帳工具需要另一組安全綁定，見 [正式站帳號管理](provision-users.md)。
+此指令驗證 HTTPS、資料庫就緒、靜態資源及未登入的拒絕回應；不建立帳號、不測已登入的完整課程流程。只有連線實際通過後才更新公開證據。建帳工具（`scripts/provision-users.mjs`）需要另一組管理員安全綁定。
 
 ## UI 樣式與修改位置
 
@@ -73,11 +73,11 @@ NODE_USE_ENV_PROXY=1 node scripts/verify-site.mjs
 | `frontend/focus-flow/src/components/CourseLearning.jsx` | 播放、問答與時間引用 |
 | `backend/src/` | 登入、課程、學習、整合及管理 API |
 
-保留 `@master/ui@2.4.0` 的單一 CSS 匯入及原生控制項語意。契約檢查目前為 **0 errors、40 warnings**，警告為舊樣式的 material-override／hand-made-material；全站 strict 遷移尚未完成。升級前逐項檢查相容層，決策見 [UI 審查紀錄](superpowers/reviews/2026-12-11-master-ui.md)。
+保留 `@master/ui@2.4.0` 的單一 CSS 匯入及原生控制項語意。契約檢查目前為 **0 errors、40 warnings**，警告為舊樣式的 material-override／hand-made-material；全站 strict 遷移尚未完成。升級前逐項檢查相容層。
 
 ## 舊版 30 秒中文配音影片工具
 
-> 2026-12-12：舊影片已刪除，新展示影片由 `scripts/demo-v3/run.sh` 自動產生，見 [展示影片](demo-video-script.md)。以下是舊工具的說明，錄的是本機人工逐字稿。
+> 2026-12-12：舊影片已刪除，新展示影片由 `scripts/demo-v3/run.sh` 自動產生。以下是舊工具的說明，錄的是本機人工逐字稿。
 
 先準備展示教材並啟動本機服務，再執行：
 
