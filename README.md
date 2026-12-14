@@ -5,7 +5,6 @@
 FocusFlow 是以「課程影片逐字稿」為依據的學習系統。學生看課程影片時直接提問，系統只根據該課程的教材回答，每句回答都附上來源編號，點一下就跳回影片的那個時間點。教師可以看到學生最常問哪些問題，挑一題讓 AI 做成附旁白的短篇教學影片，審核後發布給學生複習。
 
 - 系統展示：<https://focusflow-uil8.onrender.com/>
-- 系統手冊：[四技第115413組-FocusFlow AI-系統手冊.pdf](<Doc/四技第115413組-FocusFlow AI-系統手冊.pdf>)
 - 版本說明：[CHANGELOG.md](CHANGELOG.md)
 - 開發者：[Jianningg](https://github.com/Jianningg)（本組僅一人）
 
@@ -54,7 +53,6 @@ FocusFlow 是以「課程影片逐字稿」為依據的學習系統。學生看�
 frontend/focus-flow/   React 前端（學生、教師、管理員介面）
 backend/               Express API、資料模型、Gemini 串接與測試
 docs/                  操作指南與開發紀錄
-Doc/                   系統手冊與審查文件
 scripts/               本機開發、端到端測試與展示影片製作工具
 ```
 
@@ -81,5 +79,5 @@ LINE 官方帳號問答、Email 寄信（忘記密碼）、短片自動上傳 Yo
 | [操作指南](docs/user-guide.md) | 管理員、教師、學生的操作步驟 |
 | [學習熱點與教學短片](docs/teaching-flywheel.md) | 教師端熱點、腳本、短片流程 |
 | [示範課程說明](docs/demo-courses.md) | 正式站示範課與範例問題 |
-| [需求驗收對照](docs/acceptance.md) | 系統手冊 FR-01～FR-23 的實作狀態 |
+| [需求驗收對照](docs/acceptance.md) | 需求 FR-01～FR-23 的實作狀態 |
 | [文件總覽](docs/README.md) | 其餘部署、開發與過程紀錄 |

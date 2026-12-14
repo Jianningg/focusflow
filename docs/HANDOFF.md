@@ -4,8 +4,8 @@
 
 - 根目錄 `README.md` 改寫為審核版（功能、展示帳號、架構、本機執行、未納入項目）；舊 README 全文移到 `docs/project-status-2026-12-13.md`（連結已修正）。
 - 新增 `CHANGELOG.md`（v1.0.0）與 `docs/README.md` 文件總覽（分「使用與審核／部署與開發／過程紀錄」）。`docs/user-guide.md` 開頭改標 v1.0。
-- 其他組的 3 份系統手冊（`Doc/` 下 115207、115401、115414 組）移出 repo，原檔逐位元比對後備份在專案共用檔案 `repo-archive/Doc/`；Git 歷史仍保有。本組手冊與初審文件留在 `Doc/`。
-- 待辦：合併後在 main 打 `v1.0.0` tag 並建立 GitHub Release；30 秒影片有公開網址後補進 README；組員名單待使用者確認後再加。
+- 使用者要求「移出所有指導手冊」：`Doc/` 的 5 份 PDF（含 115413 組 FocusFlow 手冊、初審文件 v33）全部移出 repo，原檔逐位元比對後備份在專案共用檔案 `repo-archive/Doc/`；Git 歷史仍保有（2026-12-10 commit d34bb6e）。本組只有使用者一人，115413 組手冊封面的四位不是使用者。舊文件中指向 `Doc/` 的連結已失效，屬歷史紀錄。
+- 待辦：合併後在 main 打 `v1.0.0` tag 並建立 GitHub Release；30 秒影片有公開網址後補進 README；README 已列開發者 Jianningg（本組僅一人）。使用者要公開 repo；是否先清掉 Git 歷史中的手冊 PDF 待使用者選。
 
 # 最新更新：2026-12-14 期末 Google 表單四項連結（12/17 前繳交）
 
