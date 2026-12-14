@@ -1,12 +1,11 @@
 # FocusFlow AI
 
-**版本 v1.0（2026-12-14，正式站第一版）**
+**版本 v1.0**
 
 FocusFlow 是以「課程影片逐字稿」為依據的學習系統。學生看課程影片時直接提問，系統只根據該課程的教材回答，每句回答都附上來源編號，點一下就跳回影片的那個時間點。教師可以看到學生最常問哪些問題，挑一題讓 AI 做成附旁白的短篇教學影片，審核後發布給學生複習。
 
 - 系統展示：<https://focusflow-uil8.onrender.com/>
-- 版本說明：[CHANGELOG.md](CHANGELOG.md)
-- 開發者：[Jianningg](https://github.com/Jianningg)（本組僅一人）
+- 開發者：[Jianningg](https://github.com/Jianningg)
 
 > 網站部署在 Render 免費方案，閒置一段時間後會休眠，第一次開啟約需 1 分鐘喚醒，之後就正常。
 
@@ -16,8 +15,8 @@ FocusFlow 是以「課程影片逐字稿」為依據的學習系統。學生看�
 
 | 身分 | Email | 密碼 |
 |---|---|---|
-| 教師 | `teacher.demo@example.com` | 由本組另行提供 |
-| 學生 | `student.demo@example.com` | 由本組另行提供 |
+| 教師 | `teacher.demo@example.com` | 另行提供 |
+| 學生 | `student.demo@example.com` | 另行提供 |
 
 展示學生已加入 3 門影片示範課（影片取自南臺科技大學開放式課程《資料庫設計》）。範例問題與操作步驟見 [示範課程說明](docs/demo-courses.md)。
 
