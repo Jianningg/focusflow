@@ -19,6 +19,7 @@
 - 課程問答：原文檢索與 Gemini 兩種模式、[1]、[2] 引用、點引用跳到影片時間、無依據拒答、每日額度。已在正式站驗證。
 - 教師學習熱點與一鍵教學短片：Gemini 迷你課腳本、動畫影片、Gemini 語音旁白、講課片段樣式、審核後發布到學生短片牆。已在正式站驗收。
 - 2026-12-14：repo 文件整理為 v1.0 審核版；舊參考 PDF 已移出 repo 並從 Git 歷史清除。
+- 2026-12-14：Repository 已公開；GitHub Release [v1.0.0](https://github.com/Jianningg/focusflow/releases/tag/v1.0.0) 已發布。
 - 2026-12-14：依開發者要求刪除不必要的說明檔（過程紀錄、上線紀錄、帳號建立說明、展示影片腳本、設計／計畫／審查紀錄），只保留操作、部署、開發與驗收文件。
 
 ## 進行中
@@ -28,9 +29,8 @@
 
 ## 下一步
 
-1. Repository 改為公開，並建立 GitHub Release `v1.0.0`（target `main`）。
-2. 30 秒影片網址取得後，補進 README 與期末表單。
-3. 報告前 5 分鐘先開一次正式站，喚醒 Render 免費方案（冷啟動約 1 分鐘）。
+1. 30 秒影片網址取得後，補進 README 與期末表單。
+2. 報告前 5 分鐘先開一次正式站，喚醒 Render 免費方案（冷啟動約 1 分鐘）。
 
 ## 尚未納入 v1.0
 
@@ -44,7 +44,5 @@
 
 ## 待開發者本人處理
 
-- GitHub：Settings → Danger Zone → Change visibility → Make public。
-- GitHub：Releases → Draft a new release → tag `v1.0.0`、target `main` → Publish。
 - Render：之後若有程式更新，合併後到 Render → focusflow → Manual Deploy → Deploy latest commit。
 - 上傳 30 秒影片到 YouTube（不公開），把網址填進期末表單。
