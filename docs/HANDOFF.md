@@ -1,3 +1,11 @@
+# 最新更新：2026-12-14 清除 Git 歷史中的手冊、準備公開
+
+- 使用者選「清掉歷史再公開」。PR 29 合併後，用 `git filter-repo --path Doc/ --invert-paths` 改寫**所有分支**並 force push；所有 commit SHA 都變了（舊文件中提到的 SHA 只能在備份裡查）。改寫前完整備份：專案共用檔案 `repo-archive/focusflow-full-before-history-cleanup-2026-12-14.bundle`（`git bundle verify` 通過；還原用 `git clone <bundle>`）。手冊原檔在 `repo-archive/Doc/`。
+- 無法清掉的部分：GitHub 的 `refs/pull/1～29` 由 GitHub 管理、不能改寫，仍指向舊 commit，知道 SHA 的人可能還看得到舊檔。要完全清除，得請 GitHub Support 處理（見 GitHub 文件 "Removing sensitive data from a repository"）。
+- PR 28（另一個 thread 的分支）也一起改寫了，已通知該 thread 先 reset 再 push。
+- 代理擋住了 repo 設定與 Release API，tag push 也失敗。**待使用者處理**：(1) GitHub → Settings → 最下方 Danger Zone → Change visibility → Make public；(2) Releases → Draft a new release → 新 tag `v1.0.0`、target `main`，標題「v1.0.0 正式站第一版」→ Publish。
+- 期末表單仍待：30 秒影片上傳 YouTube（不公開）後填入。
+
 # 最新更新：2026-12-14 repo 整理成給老師審核的 v1.0
 
 使用者要求把 repo 看得到的文件改成給老師審核用、不必放上所有資訊，並把目前正式站當成第一版。
