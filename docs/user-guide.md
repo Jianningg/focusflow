@@ -1,6 +1,6 @@
 # FocusFlow 操作指南
 
-本指南對應 2026-12-12 正式站（灰白介面、Gemini 管線）。網站為 <https://focusflow-uil8.onrender.com/>；Render Free 閒置後可能需要等待喚醒。
+本指南對應 v1.0 正式站（2026-12-14）。網站為 <https://focusflow-uil8.onrender.com/>；Render Free 閒置後可能需要等待喚醒。
 
 ## 登入與帳號
 
