@@ -25,11 +25,11 @@
 ## 進行中
 
 - 期末報告（2026-12-17）準備：填寫課程 Google 表單（個人 GitHub、Repository、展示網址、30 秒影片網址）。
-- 30 秒介紹影片：直式、含 Gemini 旁白的版本已完成，待上傳 YouTube（不公開）取得網址。製作腳本在 `scripts/promo-v2/`：`lines.json` 旁白台詞、`voice.mjs` 產生 Gemini 語音（需環境變數 `GEMINI_API_KEY`）、`compose2.py` 合成畫面與音效；影片只放正式站已上線的功能。
+- 30 秒介紹影片：直式、含 Gemini 旁白的版本已完成，已上傳 YouTube：<https://youtube.com/shorts/GGpbJFGUB60>（已寫進 README）。製作腳本在 `scripts/promo-v2/`：`lines.json` 旁白台詞、`voice.mjs` 產生 Gemini 語音（需環境變數 `GEMINI_API_KEY`）、`compose2.py` 合成畫面與音效；影片只放正式站已上線的功能。
 
 ## 下一步
 
-1. 30 秒影片網址取得後，補進 README 與期末表單。
+1. 期末表單四項填好送出（四個網址都已備齊）。
 2. 報告前 5 分鐘先開一次正式站，喚醒 Render 免費方案（冷啟動約 1 分鐘）。
 
 ## 尚未納入 v1.0
@@ -45,4 +45,4 @@
 ## 待開發者本人處理
 
 - Render：之後若有程式更新，合併後到 Render → focusflow → Manual Deploy → Deploy latest commit。
-- 上傳 30 秒影片到 YouTube（不公開），把網址填進期末表單。
+- 填寫並送出期末 Google 表單。
