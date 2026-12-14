@@ -1,3 +1,21 @@
+# 最新更新：2026-12-14 repo 整理成給老師審核的 v1.0
+
+使用者要求把 repo 看得到的文件改成給老師審核用、不必放上所有資訊，並把目前正式站當成第一版。
+
+- 根目錄 `README.md` 改寫為審核版（功能、展示帳號、架構、本機執行、未納入項目）；舊 README 全文移到 `docs/project-status-2026-12-13.md`（連結已修正）。
+- 新增 `CHANGELOG.md`（v1.0.0）與 `docs/README.md` 文件總覽（分「使用與審核／部署與開發／過程紀錄」）。`docs/user-guide.md` 開頭改標 v1.0。
+- 使用者要求「移出所有指導手冊」：`Doc/` 的 5 份 PDF（含 115413 組 FocusFlow 手冊、初審文件 v33）全部移出 repo，原檔逐位元比對後備份在專案共用檔案 `repo-archive/Doc/`；Git 歷史仍保有（2026-12-10 commit d34bb6e）。本組只有使用者一人，115413 組手冊封面的四位不是使用者。舊文件中指向 `Doc/` 的連結已失效，屬歷史紀錄。
+- 待辦：合併後在 main 打 `v1.0.0` tag 並建立 GitHub Release；30 秒影片有公開網址後補進 README；README 已列開發者 Jianningg（本組僅一人）。使用者要公開 repo；是否先清掉 Git 歷史中的手冊 PDF 待使用者選。
+
+# 最新更新：2026-12-14 期末 Google 表單四項連結（12/17 前繳交）
+
+老師要求各組 12/17 報告前填 Google 表單（需 Google 登入，由使用者本人填，Claude 不代填）。四項狀態：
+
+1. 組員個人 GitHub：已知 <https://github.com/Jianningg>；其他組員網址待使用者提供。
+2. 專案 Repository：<https://github.com/Jianningg/focusflow>，**目前是私人儲存庫，老師打不開**。待使用者決定：改公開，或把老師／助教加為協作者。2026-12-14 粗查 Git 歷史未見金鑰或資料庫連線字串（只有 `.env.example`）。
+3. 系統展示：<https://focusflow-uil8.onrender.com/>。2026-12-14 14:21（台北）實測 `/health` 正常（database connected、production）。Render Free 閒置會休眠，冷啟動約 1 分鐘：報告前 5 分鐘先開一次喚醒。
+4. 30 秒影片：最新版是專案共用檔案 `demo-video/focusflow-demo-v2-voice.mp4`（33.7 秒、直式、Gemini 旁白、只含正式站已上線功能），尚無公開網址。建議使用者上傳 YouTube 設「不公開」後貼連結；28 秒版 `focusflow-promo-vertical-28s.mp4` 含尚未上線的 LINE 畫面，不建議用。
+
 # 最新更新：2026-12-14 新示範影片（Gemini 配音＋音效）與展示網頁
 
 - 使用者要求（2026-12-14 00:34 台北）：做新的示範影片，加入配音、音效，並更新展示網頁「FocusFlow 展示」（https://claude.ai/artifact/KySwoXCbwRTrqm85zgbmYW）。配音選 Gemini 語音（gemini-3.8-flash-tts，Kore，和 App 旁白同款）。
