@@ -7,6 +7,7 @@ FocusFlow 是以「課程影片逐字稿」為依據的學習系統。學生看�
 - 系統展示：<https://focusflow-uil8.onrender.com/>
 - 系統手冊：[四技第115413組-FocusFlow AI-系統手冊.pdf](<Doc/四技第115413組-FocusFlow AI-系統手冊.pdf>)
 - 版本說明：[CHANGELOG.md](CHANGELOG.md)
+- 開發者：[Jianningg](https://github.com/Jianningg)（本組僅一人）
 
 > 網站部署在 Render 免費方案，閒置一段時間後會休眠，第一次開啟約需 1 分鐘喚醒，之後就正常。
 
